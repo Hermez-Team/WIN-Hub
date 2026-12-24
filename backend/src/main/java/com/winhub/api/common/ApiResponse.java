@@ -20,11 +20,11 @@ public class ApiResponse<T> {
     }
 
     public static <T> ApiResponse<T> ok(String message, T data) {
-        return null;
+        return new ApiResponse<>(true, message, data, Instant.now());
     }
 
     public static <T> ApiResponse<T> ok(T data) {
-        return null;
+        return new ApiResponse<>(true, null, data, Instant.now());
     }
 
     public boolean isSuccess() {

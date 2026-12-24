@@ -6,6 +6,9 @@ import com.winhub.api.auth.dto.RegisterRequest;
 import com.winhub.api.auth.service.AuthService;
 import com.winhub.api.common.ApiResponse;
 import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,14 +22,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final MessageSource messageSource;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, MessageSource messageSource) {
         this.authService = authService;
+        this.messageSource = messageSource;
     }
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        return null;
+        AuthResponse response = authService.register(request);
+        String message = messageSource.getMessage(
+                "auth.register.success",
+                null,
+                "auth.register.success",
+                LocaleContextHolder.getLocale()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(message, response));
     }
 
     @PostMapping("/login")
