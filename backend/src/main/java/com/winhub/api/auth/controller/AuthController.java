@@ -43,11 +43,25 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        return null;
+        AuthResponse response = authService.login(request);
+        String message = messageSource.getMessage(
+                "auth.login.success",
+                null,
+                "auth.login.success",
+                LocaleContextHolder.getLocale()
+        );
+        return ResponseEntity.ok(ApiResponse.ok(message, response));
     }
 
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<AuthResponse>> me(Authentication authentication) {
-        return null;
+        AuthResponse response = authService.getCurrentUser(authentication.getName());
+        String message = messageSource.getMessage(
+                "common.success",
+                null,
+                "common.success",
+                LocaleContextHolder.getLocale()
+        );
+        return ResponseEntity.ok(ApiResponse.ok(message, response));
     }
 }

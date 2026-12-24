@@ -6,6 +6,7 @@ import com.winhub.api.auth.dto.RegisterRequest;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.exception.ConflictException;
+import com.winhub.api.exception.ResourceNotFoundException;
 import com.winhub.api.security.JwtService;
 import com.winhub.api.security.Role;
 import java.security.SecureRandom;
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,28 +68,47 @@ public class AuthService {
 
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(saved);
+        return toAuthResponse(saved, token);
+    }
 
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+        String identifier = request.getIdentifier().trim();
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
+        );
+
+        User user = userRepository.findByEmailIgnoreCaseOrPhone(identifier, identifier)
+                .filter(u -> u.getDeletedAt() == null && u.isActive())
+                .orElseThrow(() -> new ResourceNotFoundException("common.not_found"));
+
+        String token = jwtService.generateToken(user);
+        return toAuthResponse(user, token);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse getCurrentUser(String identifier) {
+        User user = userRepository.findByEmailIgnoreCaseOrPhone(identifier, identifier)
+                .filter(u -> u.getDeletedAt() == null && u.isActive())
+                .orElseThrow(() -> new ResourceNotFoundException("common.not_found"));
+
+        return toAuthResponse(user, null);
+    }
+
+    private AuthResponse toAuthResponse(User user, String token) {
         return new AuthResponse(
                 token,
-                "Bearer",
-                jwtService.getExpirationMinutes() * 60L,
-                saved.getId(),
-                saved.getSpecialId(),
-                saved.getFullName(),
-                saved.getEmail(),
-                saved.getPhone(),
-                saved.getRole(),
-                saved.getLanguage(),
-                saved.isVerified()
+                token != null ? "Bearer" : null,
+                token != null ? jwtService.getExpirationMinutes() * 60L : 0L,
+                user.getId(),
+                user.getSpecialId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getRole(),
+                user.getLanguage(),
+                user.isVerified()
         );
-    }
-
-    public AuthResponse login(LoginRequest request) {
-        return null;
-    }
-
-    public AuthResponse getCurrentUser(String identifier) {
-        return null;
     }
 
     private String generateUniqueSpecialId() {
