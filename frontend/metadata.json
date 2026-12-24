@@ -1,0 +1,6 @@
+{
+  "name": "WIN Hub",
+  "description": "WIN Hub (Work In a Network Hub) — Smart coworking and study space platform in Sadat City with real-time booking, QR entry, Special ID, community events, and staff/admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
