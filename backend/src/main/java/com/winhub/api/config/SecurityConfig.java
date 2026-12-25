@@ -1,0 +1,112 @@
+package com.winhub.api.config;
+
+import com.winhub.api.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final MessageSource messageSource;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          MessageSource messageSource) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.messageSource = messageSource;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, ex) ->
+                                writeErrorResponse(response, HttpStatus.UNAUTHORIZED, "common.unauthorized",
+                                        request.getRequestURI()))
+                        .accessDeniedHandler((request, response, ex) ->
+                                writeErrorResponse(response, HttpStatus.FORBIDDEN, "common.forbidden",
+                                        request.getRequestURI()))
+                )
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/actuator/health",
+                                "/actuator/health/**"
+                        ).permitAll()
+                        .requestMatchers("/api/v1/admin/**", "/api/v1/analytics/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/staff/**", "/api/v1/inventory/**").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers("/api/v1/**").hasAnyRole("MEMBER", "STAFF", "ADMIN")
+                        .anyRequest().authenticated()
+                )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration)
+            throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    private void writeErrorResponse(HttpServletResponse response,
+                                    HttpStatus status,
+                                    String messageKey,
+                                    String path) throws IOException {
+        String message = messageSource.getMessage(
+                messageKey,
+                null,
+                messageKey,
+                LocaleContextHolder.getLocale()
+        );
+        String json = "{"
+                + "\"status\":" + status.value() + ","
+                + "\"error\":\"" + escapeJson(status.getReasonPhrase()) + "\","
+                + "\"message\":\"" + escapeJson(message) + "\","
+                + "\"path\":\"" + escapeJson(path) + "\","
+                + "\"timestamp\":\"" + Instant.now() + "\""
+                + "}";
+        response.setStatus(status.value());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write(json);
+    }
+
+    private String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+}

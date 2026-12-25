@@ -1,0 +1,21 @@
+# Local development profile (SQL Server via SSMS, database: winhub)
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost:1433;databaseName=winhub;encrypt=true;trustServerCertificate=true
+    username: ${DB_USERNAME:winhub_app}
+    password: ${DB_PASSWORD}
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+management:
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  level:
+    com.winhub.api: DEBUG
+    org.flywaydb: INFO
