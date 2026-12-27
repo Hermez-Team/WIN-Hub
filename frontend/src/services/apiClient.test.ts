@@ -95,6 +95,27 @@ describe('apiClient', () => {
     expect(assignSpy).toHaveBeenCalledWith('/auth?redirect=%2Fbooking');
   });
 
+  it('does not redirect unauthenticated guests on 401 from public pages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            timestamp: '2026-12-24T12:00:00Z',
+            status: 401,
+            error: 'Unauthorized',
+            message: 'Authentication required',
+            path: '/spaces',
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(apiRequest('/spaces')).rejects.toMatchObject({ status: 401 });
+    expect(assignSpy).not.toHaveBeenCalled();
+  });
+
   it('preserves JWT session and throws structured error on 403 Forbidden', async () => {
     setAuthToken('staff-jwt');
     vi.stubGlobal(

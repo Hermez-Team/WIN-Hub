@@ -79,7 +79,11 @@ export async function apiRequest<T>(
 
   if (response.status === 401) {
     clearAuthSession();
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
+    if (
+      token &&
+      typeof window !== 'undefined' &&
+      !window.location.pathname.startsWith('/auth')
+    ) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.assign(`/auth?redirect=${next}`);
     }
