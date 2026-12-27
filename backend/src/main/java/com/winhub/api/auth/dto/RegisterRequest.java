@@ -14,12 +14,12 @@ public class RegisterRequest {
 
     @NotBlank(message = "{validation.required}")
     @Email(message = "{validation.email.invalid}")
-    @Size(max = 160)
+    @Size(max = 150)
     private String email;
 
     @NotBlank(message = "{validation.required}")
     @Pattern(regexp = "^[+]?[0-9]{10,15}$", message = "{validation.phone.invalid}")
-    @Size(max = 20)
+    @Size(max = 30)
     private String phone;
 
     @NotBlank(message = "{validation.required}")

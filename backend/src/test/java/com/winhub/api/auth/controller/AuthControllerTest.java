@@ -179,7 +179,7 @@ class AuthControllerTest {
     @Test
     void patchOwnUserProfileReturns200() throws Exception {
         String token = stubAuthenticatedMember();
-        when(authService.updateUserProfile(eq("kero@example.com"), eq(1L), any()))
+        when(authService.updateUserProfile(eq("kero@example.com"), eq(1), any()))
                 .thenReturn(sampleUserProfile());
 
         String body = """
@@ -208,7 +208,7 @@ class AuthControllerTest {
     @Test
     void patchAnotherUsersProfileReturns403() throws Exception {
         String token = stubAuthenticatedMember();
-        when(authService.updateUserProfile(eq("kero@example.com"), eq(2L), any()))
+        when(authService.updateUserProfile(eq("kero@example.com"), eq(2), any()))
                 .thenThrow(new AccessDeniedException("Cannot modify another user's profile"));
 
         mockMvc.perform(patch("/api/v1/users/2")
@@ -248,7 +248,7 @@ class AuthControllerTest {
 
     private String stubAuthenticatedMember() {
         User user = new User();
-        user.setId(1L);
+        user.setId(1);
         user.setEmail("kero@example.com");
         user.setRole(Role.MEMBER);
         String token = jwtService.generateToken(user);

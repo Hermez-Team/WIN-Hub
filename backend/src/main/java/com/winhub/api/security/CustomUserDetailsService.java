@@ -26,16 +26,15 @@ public class CustomUserDetailsService implements UserDetailsService {
         String normalized = identifier.trim();
 
         User user = userRepository.findByEmailIgnoreCaseOrPhone(normalized, normalized)
-                .filter(u -> u.getDeletedAt() == null)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean enabled = user.isActive() && user.getDeletedAt() == null;
-        String roleAuthority = "ROLE_" + user.getRole().name();
+        Role role = user.getRole() != null ? user.getRole() : Role.MEMBER;
+        String roleAuthority = "ROLE_" + role.name();
 
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPasswordHash(),
-                enabled,
+                true,
                 true,
                 true,
                 true,

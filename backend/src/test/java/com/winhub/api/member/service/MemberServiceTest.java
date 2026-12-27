@@ -43,13 +43,10 @@ class MemberServiceTest {
         MemberProfileRequest request = new MemberProfileRequest();
         request.setFullName("Kerollos Updated");
         request.setUniversityOrJob("Software Engineer");
-        request.setHobbies("Reading, Chess");
+        request.setProfilePhotoUrl("https://cdn.example.com/new.png");
         request.setIsPublic(true);
-        request.setShowHobbies(true);
-        request.setShowPhoto(false);
-        request.setShowSocialLinks(false);
 
-        when(memberRepository.findByEmailIgnoreCaseAndDeletedAtIsNull("kero@example.com"))
+        when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
                 .thenReturn(Optional.of(member));
         when(memberRepository.save(any(MemberProfile.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -57,10 +54,8 @@ class MemberServiceTest {
 
         assertEquals("Kerollos Updated", response.getFullName());
         assertEquals("Software Engineer", response.getUniversityOrJob());
-        assertEquals("Reading, Chess", response.getHobbies());
+        assertEquals("https://cdn.example.com/new.png", response.getProfilePhotoUrl());
         assertTrue(response.isPublic());
-        assertTrue(response.isShowHobbies());
-        assertFalse(response.isShowPhoto());
     }
 
     @Test
@@ -69,32 +64,29 @@ class MemberServiceTest {
         MemberProfileRequest request = new MemberProfileRequest();
         request.setPhone("+201099999999");
 
-        when(memberRepository.findByEmailIgnoreCaseAndDeletedAtIsNull("kero@example.com"))
+        when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
                 .thenReturn(Optional.of(member));
-        when(memberRepository.existsByPhoneAndIdNot("+201099999999", 1L)).thenReturn(true);
+        when(memberRepository.existsByPhoneAndIdNot("+201099999999", 1)).thenReturn(true);
 
         assertThrows(ResponseStatusException.class,
                 () -> memberService.updateMyProfile("kero@example.com", request));
     }
 
     @Test
-    void deleteMyAccountSoftDeletesAndDeactivates() {
+    void deleteMyAccountDeletesMember() {
         MemberProfile member = buildMember();
-        when(memberRepository.findByEmailIgnoreCaseAndDeletedAtIsNull("kero@example.com"))
+        when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
                 .thenReturn(Optional.of(member));
 
         memberService.deleteMyAccount("kero@example.com");
 
-        assertNotNull(member.getDeletedAt());
-        assertFalse(member.isActive());
-        assertFalse(member.isPublic());
-        verify(memberRepository).save(member);
+        verify(memberRepository).delete(member);
     }
 
     @Test
     void getMySpecialIdCardGeneratesValidBase64PngQr() {
         MemberProfile member = buildMember();
-        when(memberRepository.findByEmailIgnoreCaseAndDeletedAtIsNull("kero@example.com"))
+        when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
                 .thenReturn(Optional.of(member));
 
         SpecialIdCardResponse card = memberService.getMySpecialIdCard("kero@example.com");
@@ -106,23 +98,19 @@ class MemberServiceTest {
     }
 
     @Test
-    void getPublicCardRespectsPdplPrivacyFlags() {
+    void getPublicCardReturnsPublicFieldsWhenPublic() {
         MemberProfile member = buildMember();
         member.setPublic(true);
-        member.setShowHobbies(false);
-        member.setShowPhoto(false);
-        member.setShowSocialLinks(true);
 
-        when(memberRepository.findBySpecialIdAndDeletedAtIsNull("WIN-ABC123"))
+        when(memberRepository.findByQrCodeToken("WIN-ABC123"))
                 .thenReturn(Optional.of(member));
 
         SpecialIdCardResponse card = memberService.getPublicCard("WIN-ABC123");
 
         assertTrue(card.isPublicProfile());
         assertEquals("Kerollos Samer", card.getFullName());
-        assertNull(card.getHobbies());
-        assertNull(card.getProfilePhotoUrl());
-        assertEquals("https://linkedin.com/in/kero", card.getSocialLink());
+        assertEquals("Cairo University", card.getUniversityOrJob());
+        assertEquals("https://cdn.example.com/p.png", card.getProfilePhotoUrl());
     }
 
     @Test
@@ -130,37 +118,28 @@ class MemberServiceTest {
         MemberProfile member = buildMember();
         member.setPublic(false);
 
-        when(memberRepository.findBySpecialIdAndDeletedAtIsNull("WIN-ABC123"))
+        when(memberRepository.findByQrCodeToken("WIN-ABC123"))
                 .thenReturn(Optional.of(member));
 
         SpecialIdCardResponse card = memberService.getPublicCard("WIN-ABC123");
 
         assertFalse(card.isPublicProfile());
         assertNull(card.getFullName());
-        assertNull(card.getHobbies());
+        assertNull(card.getUniversityOrJob());
         assertNull(card.getProfilePhotoUrl());
-        assertNull(card.getSocialLink());
     }
 
     private MemberProfile buildMember() {
         MemberProfile member = new MemberProfile();
-        member.setId(1L);
-        member.setSpecialId("WIN-ABC123");
-        member.setQrCodeToken("qr-uuid-123");
+        member.setId(1);
+        member.setQrCodeToken("WIN-ABC123");
         member.setFullName("Kerollos Samer");
         member.setEmail("kero@example.com");
         member.setPhone("+201001234567");
-        member.setRole("MEMBER");
+        member.setRole("member");
         member.setUniversityOrJob("Cairo University");
-        member.setHobbies("Coding");
         member.setProfilePhotoUrl("https://cdn.example.com/p.png");
-        member.setSocialLink("https://linkedin.com/in/kero");
         member.setPublic(true);
-        member.setShowHobbies(true);
-        member.setShowPhoto(true);
-        member.setShowSocialLinks(true);
-        member.setVerified(true);
-        member.setActive(true);
         member.setLanguage("en");
         return member;
     }
