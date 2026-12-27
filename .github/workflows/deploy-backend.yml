@@ -1,0 +1,58 @@
+name: Deploy Backend to Azure App Service
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Build and test backend JAR
+        run: mvn -B -f backend/pom.xml clean package
+
+      - name: Log in to Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy JAR to Azure App Service
+        run: |
+          JAR_PATH=$(ls backend/target/winhub-api-*.jar | grep -v '\.original$' | head -n 1)
+          echo "Deploying $JAR_PATH"
+          az webapp deploy \
+            --resource-group Win-Hub \
+            --name WIN-Hub-API \
+            --src-path "$JAR_PATH" \
+            --type jar
+
+      - name: Verify health endpoint
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors \
+            https://win-hub-api-hadgdhcfb2cucaea.swedencentral-01.azurewebsites.net/actuator/health
