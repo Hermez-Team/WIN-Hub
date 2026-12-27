@@ -11,6 +11,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -57,6 +58,12 @@ public class GlobalExceptionHandler {
             fieldErrors.putIfAbsent(fieldError.getField(), resolved);
         }
         return buildError(HttpStatus.BAD_REQUEST, resolveMessage("common.bad_request"), request, fieldErrors);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
+                                                                 HttpServletRequest request) {
+        return buildError(HttpStatus.BAD_REQUEST, resolveMessage("common.bad_request"), request, null);
     }
 
     @ExceptionHandler(BadCredentialsException.class)

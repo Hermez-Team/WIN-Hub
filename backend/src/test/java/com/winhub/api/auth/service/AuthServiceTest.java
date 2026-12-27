@@ -2,7 +2,6 @@ package com.winhub.api.auth.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,17 +12,22 @@ import static org.mockito.Mockito.when;
 import com.winhub.api.auth.dto.AuthResponse;
 import com.winhub.api.auth.dto.LoginRequest;
 import com.winhub.api.auth.dto.RegisterRequest;
+import com.winhub.api.auth.dto.SocialLinksDto;
+import com.winhub.api.auth.dto.UserProfileDto;
+import com.winhub.api.auth.dto.UserProfilePatchRequest;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.exception.ConflictException;
 import com.winhub.api.security.JwtService;
 import com.winhub.api.security.Role;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -61,6 +65,7 @@ class AuthServiceTest {
                 "en",
                 true
         );
+        request.setAffiliation("Sadat City University");
 
         when(userRepository.existsByEmail("kero@example.com")).thenReturn(false);
         when(userRepository.existsByPhone("+201001234567")).thenReturn(false);
@@ -72,18 +77,20 @@ class AuthServiceTest {
             return saved;
         });
         when(jwtService.generateToken(any(User.class))).thenReturn("jwt-token");
-        when(jwtService.getExpirationMinutes()).thenReturn(60L);
 
         AuthResponse response = authService.register(request);
 
         assertNotNull(response);
-        assertEquals("jwt-token", response.getAccessToken());
-        assertEquals("Bearer", response.getTokenType());
-        assertEquals(3600L, response.getExpiresInSeconds());
-        assertEquals(1L, response.getUserId());
-        assertTrue(response.getSpecialId().startsWith("WIN-"));
-        assertEquals(Role.MEMBER, response.getRole());
-        assertEquals("en", response.getLanguage());
+        assertEquals("jwt-token", response.getToken());
+        assertNotNull(response.getUser());
+        assertEquals("1", response.getUser().getUserId());
+        assertTrue(response.getUser().getMemberCode().startsWith("WIN-"));
+        assertEquals("Kerollos Samer", response.getUser().getFullName());
+        assertEquals("Kerollos Samer", response.getUser().getFullNameEn());
+        assertEquals("Sadat City University", response.getUser().getAffiliation());
+        assertEquals(Role.MEMBER, response.getUser().getRole());
+        assertNotNull(response.getUser().getHobbies());
+        assertNotNull(response.getUser().getSocialLinks());
         verify(userRepository).save(any(User.class));
     }
 
@@ -128,13 +135,13 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCaseOrPhone("+201001234567", "+201001234567"))
                 .thenReturn(Optional.of(user));
         when(jwtService.generateToken(user)).thenReturn("jwt-token");
-        when(jwtService.getExpirationMinutes()).thenReturn(60L);
 
         AuthResponse response = authService.login(request);
 
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
-        assertEquals("jwt-token", response.getAccessToken());
-        assertEquals("kero@example.com", response.getEmail());
+        assertEquals("jwt-token", response.getToken());
+        assertEquals("kero@example.com", response.getUser().getEmail());
+        assertEquals("WIN-ABC123", response.getUser().getMemberCode());
     }
 
     @Test
@@ -152,11 +159,65 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
                 .thenReturn(Optional.of(user));
 
-        AuthResponse response = authService.getCurrentUser("kero@example.com");
+        UserProfileDto profile = authService.getCurrentUser("kero@example.com");
 
-        assertNull(response.getAccessToken());
-        assertEquals("kero@example.com", response.getEmail());
-        assertEquals("WIN-ABC123", response.getSpecialId());
+        assertEquals("1", profile.getUserId());
+        assertEquals("kero@example.com", profile.getEmail());
+        assertEquals("WIN-ABC123", profile.getMemberCode());
+        assertEquals("BRONZE", profile.getSubscriptionTier());
+    }
+
+    @Test
+    void updateOwnProfileSuccess() {
+        User user = buildActiveUser();
+        UserProfilePatchRequest patch = new UserProfilePatchRequest();
+        patch.setFullName("Kerollos Updated");
+        patch.setPhone("+201099999999");
+        patch.setAffiliation("Software Engineer");
+        patch.setHobbies(List.of("Coding", "UI/UX"));
+        patch.setSocialLinks(new SocialLinksDto("https://linkedin.com/in/kero", "https://github.com/kero", null));
+
+        when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByPhoneAndIdNot("+201099999999", 1L)).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserProfileDto updated = authService.updateUserProfile("kero@example.com", 1L, patch);
+
+        assertEquals("Kerollos Updated", updated.getFullName());
+        assertEquals("+201099999999", updated.getPhone());
+        assertEquals("Software Engineer", updated.getAffiliation());
+        assertEquals(List.of("Coding", "UI/UX"), updated.getHobbies());
+        assertEquals("https://linkedin.com/in/kero", updated.getSocialLinks().getLinkedin());
+        assertEquals("https://github.com/kero", updated.getSocialLinks().getGithub());
+    }
+
+    @Test
+    void updateAnotherUsersProfileThrowsAccessDenied() {
+        User user = buildActiveUser();
+        UserProfilePatchRequest patch = new UserProfilePatchRequest();
+        patch.setFullName("Hijacked");
+
+        when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
+                .thenReturn(Optional.of(user));
+
+        assertThrows(AccessDeniedException.class,
+                () -> authService.updateUserProfile("kero@example.com", 999L, patch));
+    }
+
+    @Test
+    void updateOwnProfileDuplicatePhoneThrowsConflict() {
+        User user = buildActiveUser();
+        UserProfilePatchRequest patch = new UserProfilePatchRequest();
+        patch.setPhone("+201088888888");
+
+        when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByPhoneAndIdNot("+201088888888", 1L)).thenReturn(true);
+
+        ConflictException ex = assertThrows(ConflictException.class,
+                () -> authService.updateUserProfile("kero@example.com", 1L, patch));
+        assertEquals("auth.phone.exists", ex.getMessageKey());
     }
 
     private User buildActiveUser() {
