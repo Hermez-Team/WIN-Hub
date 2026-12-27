@@ -27,6 +27,7 @@ backend/.mvn/wrapper/maven-wrapper.jar
 # Environment & local secrets
 .env
 .env.*
+!.env.example
 *.local.yml
 *.local.properties
 

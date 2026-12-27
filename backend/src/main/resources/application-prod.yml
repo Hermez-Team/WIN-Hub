@@ -7,16 +7,21 @@ server:
 
 spring:
   datasource:
-    # Expected format: jdbc:sqlserver://<server>.database.windows.net:1433;database=winhub;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:20}
       minimum-idle: ${DB_POOL_MIN:5}
       connection-timeout: 15000
       idle-timeout: 300000
       max-lifetime: 1800000
+
+  flyway:
+    connect-retries: 5
+    connect-retries-interval: 10s
+
   jpa:
     show-sql: false
 
@@ -31,3 +36,7 @@ logging:
   level:
     root: INFO
     com.winhub.api: INFO
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
