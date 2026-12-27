@@ -1,13 +1,17 @@
 package com.winhub.api.auth.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.winhub.api.auth.dto.AuthResponse;
+import com.winhub.api.auth.dto.SocialLinksDto;
+import com.winhub.api.auth.dto.UserProfileDto;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.service.AuthService;
 import com.winhub.api.config.CorsConfig;
@@ -25,13 +29,14 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(AuthController.class)
+@WebMvcTest({AuthController.class, UserController.class})
 @Import({
         SecurityConfig.class,
         CorsConfig.class,
@@ -59,7 +64,7 @@ class AuthControllerTest {
     private CustomUserDetailsService userDetailsService;
 
     @Test
-    void registerReturns201() throws Exception {
+    void registerFrontendPayloadWithoutPdplConsentReturns201() throws Exception {
         AuthResponse response = sampleAuthResponse("jwt-token");
         when(authService.register(any())).thenReturn(response);
 
@@ -67,10 +72,9 @@ class AuthControllerTest {
                 {
                   "fullName": "Kerollos Samer",
                   "email": "kero@example.com",
-                  "phone": "+201001234567",
-                  "password": "StrongPass123",
-                  "language": "en",
-                  "pdplConsent": true
+                  "phone": "01001234567",
+                  "affiliation": "Sadat City University",
+                  "password": "StrongPass123"
                 }
                 """;
 
@@ -79,9 +83,29 @@ class AuthControllerTest {
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
                         .content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").value("jwt-token"))
-                .andExpect(jsonPath("$.data.specialId").value("WIN-ABC123"));
+                .andExpect(jsonPath("$.token").value("jwt-token"))
+                .andExpect(jsonPath("$.user.userId").value("1"))
+                .andExpect(jsonPath("$.user.memberCode").value("WIN-ABC123"))
+                .andExpect(jsonPath("$.user.fullName").value("Kerollos Samer"))
+                .andExpect(jsonPath("$.user.role").value("MEMBER"));
+    }
+
+    @Test
+    void registerWithExplicitFalsePdplConsentReturns400() throws Exception {
+        String body = """
+                {
+                  "fullName": "Kerollos Samer",
+                  "email": "kero@example.com",
+                  "phone": "01001234567",
+                  "password": "StrongPass123",
+                  "pdplConsent": false
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -100,8 +124,8 @@ class AuthControllerTest {
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
                         .content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").value("jwt-token"));
+                .andExpect(jsonPath("$.token").value("jwt-token"))
+                .andExpect(jsonPath("$.user.email").value("kero@example.com"));
     }
 
     @Test
@@ -131,6 +155,98 @@ class AuthControllerTest {
 
     @Test
     void meWithValidJwtReturns200() throws Exception {
+        String token = stubAuthenticatedMember();
+        when(authService.getCurrentUser("kero@example.com")).thenReturn(sampleUserProfile());
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value("1"))
+                .andExpect(jsonPath("$.memberCode").value("WIN-ABC123"))
+                .andExpect(jsonPath("$.email").value("kero@example.com"));
+    }
+
+    @Test
+    void logoutWithValidJwtReturns204() throws Exception {
+        String token = stubAuthenticatedMember();
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void patchOwnUserProfileReturns200() throws Exception {
+        String token = stubAuthenticatedMember();
+        when(authService.updateUserProfile(eq("kero@example.com"), eq(1L), any()))
+                .thenReturn(sampleUserProfile());
+
+        String body = """
+                {
+                  "fullName": "Kerollos Samer",
+                  "fullNameEn": "Kerollos Samer",
+                  "phone": "+201001234567",
+                  "affiliation": "Sadat City University",
+                  "hobbies": ["Coding", "UI/UX"],
+                  "socialLinks": {
+                    "linkedin": "https://linkedin.com/in/kero",
+                    "github": "https://github.com/kero"
+                  }
+                }
+                """;
+
+        mockMvc.perform(patch("/api/v1/users/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value("1"))
+                .andExpect(jsonPath("$.memberCode").value("WIN-ABC123"));
+    }
+
+    @Test
+    void patchAnotherUsersProfileReturns403() throws Exception {
+        String token = stubAuthenticatedMember();
+        when(authService.updateUserProfile(eq("kero@example.com"), eq(2L), any()))
+                .thenThrow(new AccessDeniedException("Cannot modify another user's profile"));
+
+        mockMvc.perform(patch("/api/v1/users/2")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Attacker\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void patchUserProfileRejectsJavascriptSocialUrlWith400() throws Exception {
+        String token = stubAuthenticatedMember();
+
+        String body = """
+                {
+                  "socialLinks": {
+                    "linkedin": "javascript:alert(1)"
+                  }
+                }
+                """;
+
+        mockMvc.perform(patch("/api/v1/users/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void patchUserProfileWithoutTokenReturns401() throws Exception {
+        mockMvc.perform(patch("/api/v1/users/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Anon\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private String stubAuthenticatedMember() {
         User user = new User();
         user.setId(1L);
         user.setEmail("kero@example.com");
@@ -147,29 +263,33 @@ class AuthControllerTest {
                         true,
                         List.of(new SimpleGrantedAuthority("ROLE_MEMBER"))
                 ));
-        when(authService.getCurrentUser("kero@example.com")).thenReturn(sampleAuthResponse(null));
-
-        mockMvc.perform(get("/api/v1/auth/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.email").value("kero@example.com"));
+        return token;
     }
 
     private AuthResponse sampleAuthResponse(String token) {
-        return new AuthResponse(
-                token,
-                token != null ? "Bearer" : null,
-                token != null ? 3600L : 0L,
-                1L,
+        return new AuthResponse(token, sampleUserProfile());
+    }
+
+    private UserProfileDto sampleUserProfile() {
+        return new UserProfileDto(
+                "1",
                 "WIN-ABC123",
+                "Kerollos Samer",
                 "Kerollos Samer",
                 "kero@example.com",
                 "+201001234567",
                 Role.MEMBER,
-                "en",
-                false
+                "Sadat City University",
+                "Sadat City University",
+                "",
+                "",
+                null,
+                List.of("Coding"),
+                new SocialLinksDto("https://linkedin.com/in/kero", null, null),
+                "BRONZE",
+                0,
+                0,
+                ""
         );
     }
 }

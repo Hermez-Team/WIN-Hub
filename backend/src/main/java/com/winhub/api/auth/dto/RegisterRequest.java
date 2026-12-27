@@ -23,26 +23,29 @@ public class RegisterRequest {
     private String phone;
 
     @NotBlank(message = "{validation.required}")
-    @Size(min = 8, max = 100, message = "{validation.password.weak}")
+    @Size(min = 8, max = 128, message = "{validation.password.weak}")
     private String password;
+
+    @Size(max = 150)
+    private String affiliation;
 
     @Pattern(regexp = "^(ar|en)$")
     private String language = "ar";
 
     @AssertTrue(message = "{validation.required}")
-    private boolean pdplConsent;
+    private Boolean pdplConsent = Boolean.TRUE;
 
     public RegisterRequest() {
     }
 
     public RegisterRequest(String fullName, String email, String phone,
-                           String password, String language, boolean pdplConsent) {
+                           String password, String language, Boolean pdplConsent) {
         this.fullName = fullName;
         this.email = email;
         this.phone = phone;
         this.password = password;
         this.language = language;
-        this.pdplConsent = pdplConsent;
+        this.pdplConsent = pdplConsent != null ? pdplConsent : Boolean.TRUE;
     }
 
     public String getFullName() {
@@ -77,6 +80,14 @@ public class RegisterRequest {
         this.password = password;
     }
 
+    public String getAffiliation() {
+        return affiliation;
+    }
+
+    public void setAffiliation(String affiliation) {
+        this.affiliation = affiliation;
+    }
+
     public String getLanguage() {
         return language;
     }
@@ -85,11 +96,11 @@ public class RegisterRequest {
         this.language = language;
     }
 
-    public boolean isPdplConsent() {
+    public Boolean getPdplConsent() {
         return pdplConsent;
     }
 
-    public void setPdplConsent(boolean pdplConsent) {
-        this.pdplConsent = pdplConsent;
+    public void setPdplConsent(Boolean pdplConsent) {
+        this.pdplConsent = pdplConsent != null ? pdplConsent : Boolean.TRUE;
     }
 }
