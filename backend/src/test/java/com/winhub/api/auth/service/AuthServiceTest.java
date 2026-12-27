@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import com.winhub.api.auth.dto.AuthResponse;
 import com.winhub.api.auth.dto.LoginRequest;
 import com.winhub.api.auth.dto.RegisterRequest;
-import com.winhub.api.auth.dto.SocialLinksDto;
 import com.winhub.api.auth.dto.UserProfileDto;
 import com.winhub.api.auth.dto.UserProfilePatchRequest;
 import com.winhub.api.auth.entity.User;
@@ -20,7 +19,6 @@ import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.exception.ConflictException;
 import com.winhub.api.security.JwtService;
 import com.winhub.api.security.Role;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,11 +67,11 @@ class AuthServiceTest {
 
         when(userRepository.existsByEmail("kero@example.com")).thenReturn(false);
         when(userRepository.existsByPhone("+201001234567")).thenReturn(false);
-        when(userRepository.existsBySpecialId(anyString())).thenReturn(false);
+        when(userRepository.existsByQrCodeToken(anyString())).thenReturn(false);
         when(passwordEncoder.encode("StrongPass123")).thenReturn("$2a$10$hashed");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User saved = invocation.getArgument(0);
-            saved.setId(1L);
+            saved.setId(1);
             return saved;
         });
         when(jwtService.generateToken(any(User.class))).thenReturn("jwt-token");
@@ -174,22 +172,17 @@ class AuthServiceTest {
         patch.setFullName("Kerollos Updated");
         patch.setPhone("+201099999999");
         patch.setAffiliation("Software Engineer");
-        patch.setHobbies(List.of("Coding", "UI/UX"));
-        patch.setSocialLinks(new SocialLinksDto("https://linkedin.com/in/kero", "https://github.com/kero", null));
 
         when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
                 .thenReturn(Optional.of(user));
-        when(userRepository.existsByPhoneAndIdNot("+201099999999", 1L)).thenReturn(false);
+        when(userRepository.existsByPhoneAndIdNot("+201099999999", 1)).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        UserProfileDto updated = authService.updateUserProfile("kero@example.com", 1L, patch);
+        UserProfileDto updated = authService.updateUserProfile("kero@example.com", 1, patch);
 
         assertEquals("Kerollos Updated", updated.getFullName());
         assertEquals("+201099999999", updated.getPhone());
         assertEquals("Software Engineer", updated.getAffiliation());
-        assertEquals(List.of("Coding", "UI/UX"), updated.getHobbies());
-        assertEquals("https://linkedin.com/in/kero", updated.getSocialLinks().getLinkedin());
-        assertEquals("https://github.com/kero", updated.getSocialLinks().getGithub());
     }
 
     @Test
@@ -202,7 +195,7 @@ class AuthServiceTest {
                 .thenReturn(Optional.of(user));
 
         assertThrows(AccessDeniedException.class,
-                () -> authService.updateUserProfile("kero@example.com", 999L, patch));
+                () -> authService.updateUserProfile("kero@example.com", 999, patch));
     }
 
     @Test
@@ -213,26 +206,24 @@ class AuthServiceTest {
 
         when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
                 .thenReturn(Optional.of(user));
-        when(userRepository.existsByPhoneAndIdNot("+201088888888", 1L)).thenReturn(true);
+        when(userRepository.existsByPhoneAndIdNot("+201088888888", 1)).thenReturn(true);
 
         ConflictException ex = assertThrows(ConflictException.class,
-                () -> authService.updateUserProfile("kero@example.com", 1L, patch));
+                () -> authService.updateUserProfile("kero@example.com", 1, patch));
         assertEquals("auth.phone.exists", ex.getMessageKey());
     }
 
     private User buildActiveUser() {
         User user = new User();
-        user.setId(1L);
-        user.setSpecialId("WIN-ABC123");
-        user.setQrCodeToken("qr-uuid");
+        user.setId(1);
+        user.setQrCodeToken("WIN-ABC123");
         user.setFullName("Kerollos Samer");
         user.setEmail("kero@example.com");
         user.setPhone("+201001234567");
         user.setPasswordHash("$2a$10$hashed");
         user.setRole(Role.MEMBER);
         user.setLanguage("en");
-        user.setActive(true);
-        user.setVerified(false);
+        user.setPublic(false);
         return user;
     }
 }

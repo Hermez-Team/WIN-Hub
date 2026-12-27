@@ -25,7 +25,7 @@ public class UserController {
     @PatchMapping("/{userId}")
     public ResponseEntity<UserProfileDto> updateUserProfile(
             Authentication authentication,
-            @PathVariable Long userId,
+            @PathVariable Integer userId,
             @Valid @RequestBody UserProfilePatchRequest request) {
         UserProfileDto updated = authService.updateUserProfile(authentication.getName(), userId, request);
         return ResponseEntity.ok(updated);

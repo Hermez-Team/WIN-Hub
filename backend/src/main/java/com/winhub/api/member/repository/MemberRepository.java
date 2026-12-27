@@ -6,11 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface MemberRepository extends JpaRepository<MemberProfile, Long> {
+public interface MemberRepository extends JpaRepository<MemberProfile, Integer> {
 
-    Optional<MemberProfile> findByEmailIgnoreCaseAndDeletedAtIsNull(String email);
+    Optional<MemberProfile> findByEmailIgnoreCase(String email);
 
-    Optional<MemberProfile> findBySpecialIdAndDeletedAtIsNull(String specialId);
+    Optional<MemberProfile> findByQrCodeToken(String qrCodeToken);
 
-    boolean existsByPhoneAndIdNot(String phone, Long id);
+    boolean existsByPhoneAndIdNot(String phone, Integer id);
 }
