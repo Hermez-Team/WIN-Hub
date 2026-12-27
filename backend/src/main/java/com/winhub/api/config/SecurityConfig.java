@@ -10,6 +10,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -61,6 +62,15 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/actuator/health/**"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/spaces",
+                                "/api/v1/spaces/**",
+                                "/api/v1/events",
+                                "/api/v1/events/**",
+                                "/api/v1/subscriptions/plans"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/inquiries").permitAll()
                         .requestMatchers("/api/v1/admin/**", "/api/v1/analytics/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/staff/**", "/api/v1/inventory/**").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers("/api/v1/**").hasAnyRole("MEMBER", "STAFF", "ADMIN")
