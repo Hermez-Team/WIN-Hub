@@ -18,6 +18,10 @@ spring:
       idle-timeout: 300000
       max-lifetime: 1800000
 
+  flyway:
+    connect-retries: 5
+    connect-retries-interval: 10s
+
   jpa:
     show-sql: false
 
