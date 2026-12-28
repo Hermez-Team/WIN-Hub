@@ -74,12 +74,27 @@ public class SecurityConfig {
                                                                 "/api/v1/spaces/**",
                                                                 "/api/v1/events",
                                                                 "/api/v1/events/**",
-                                                                "/api/v1/subscriptions/plans")
+                                                                "/api/v1/subscriptions/plans",
+                                                                "/api/v1/bookings/availability")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/inquiries").permitAll()
                                                 .requestMatchers("/api/v1/admin/**", "/api/v1/analytics/**")
                                                 .hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/spaces", "/api/v1/events")
+                                                .hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.PATCH, "/api/v1/spaces/**", "/api/v1/events/**")
+                                                .hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/v1/events/**")
+                                                .hasRole("ADMIN")
                                                 .requestMatchers("/api/v1/staff/**", "/api/v1/inventory/**")
+                                                .hasAnyRole("STAFF", "ADMIN")
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/bookings")
+                                                .hasAnyRole("STAFF", "ADMIN")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/v1/bookings/check-in",
+                                                                "/api/v1/checkin/scan",
+                                                                "/api/v1/checkin/checkout/**")
                                                 .hasAnyRole("STAFF", "ADMIN")
                                                 .requestMatchers("/api/v1/**").hasAnyRole("MEMBER", "STAFF", "ADMIN")
                                                 .anyRequest().authenticated())
