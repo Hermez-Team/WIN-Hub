@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
+  CreditCard,
 } from 'lucide-react';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
@@ -33,6 +34,7 @@ import {
 import { formatCurrency, formatShortDate, getUpcomingDates } from '../utils/formatters';
 import { isValidEgyptPhone } from '../utils/validation';
 import { bookingService } from '../services/bookingService';
+import { isSafePaymobCheckoutUrl, paymentService } from '../services/paymentService';
 import { spaceService } from '../services/spaceService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -79,6 +81,7 @@ export const BookingPage: React.FC = () => {
   const [useSubHours, setUseSubHours] = useState<boolean>(false);
 
   // Payment step state
+  const [paymobEnabled, setPaymobEnabled] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WALLET');
   const [walletPhone, setWalletPhone] = useState(user?.phone || '01012345678');
   const [instaPayHandle, setInstaPayHandle] = useState('member@instapay');
@@ -96,7 +99,7 @@ export const BookingPage: React.FC = () => {
     }
   }, [user?.phone]);
 
-  // Load live space catalog from API
+  // Load live space catalog & Paymob gateway status from API
   useEffect(() => {
     let active = true;
     spaceService
@@ -106,6 +109,17 @@ export const BookingPage: React.FC = () => {
       })
       .catch(() => {
         if (active) setSpaces([]);
+      });
+    paymentService
+      .getPaymobConfig()
+      .then((cfg) => {
+        if (active && cfg.enabled) {
+          setPaymobEnabled(true);
+          setPaymentMethod('PAYMOB');
+        }
+      })
+      .catch(() => {
+        if (active) setPaymobEnabled(false);
       });
     return () => {
       active = false;
@@ -310,6 +324,17 @@ export const BookingPage: React.FC = () => {
         useSubscriptionHours: useSubHours && pricing.canUseSubscription,
       });
 
+      if (pricing.subscriptionHoursUsed === 0 && paymentMethod === 'PAYMOB' && paymobEnabled) {
+        const checkout = await paymentService.initiateBookingCheckout(booking.bookingId);
+        if (!isSafePaymobCheckoutUrl(checkout.checkoutUrl)) {
+          throw new Error(
+            isAr ? 'رابط الدفع غير صالح.' : 'Invalid payment gateway redirect URL.',
+          );
+        }
+        window.location.assign(checkout.checkoutUrl);
+        return;
+      }
+
       await refreshUser();
       setConfirmedBooking(booking);
       setStep(3);
@@ -330,6 +355,18 @@ export const BookingPage: React.FC = () => {
     desc: string;
     Icon: React.ElementType;
   }> = [
+    ...(paymobEnabled
+      ? [
+          {
+            id: 'PAYMOB' as PaymentMethod,
+            title: isAr ? 'Paymob (بطاقة بنكية / محفظة)' : 'Paymob Online (Card / Wallet)',
+            desc: isAr
+              ? 'دفع فوري آمن بالفيزا أو ماستركارد أو فودافون كاش'
+              : 'Instant secure checkout via Visa, Mastercard, or Mobile Wallet',
+            Icon: CreditCard,
+          },
+        ]
+      : []),
     { id: 'WALLET', title: t('booking.walletTitle'), desc: t('booking.walletDesc'), Icon: Smartphone },
     { id: 'INSTAPAY', title: t('booking.instapayTitle'), desc: t('booking.instapayDesc'), Icon: Landmark },
     { id: 'FAWRY', title: t('booking.fawryTitle'), desc: t('booking.fawryDesc'), Icon: Receipt },

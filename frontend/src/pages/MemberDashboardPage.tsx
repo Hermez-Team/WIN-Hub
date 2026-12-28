@@ -22,6 +22,7 @@ import { RatingModal } from '../components/member/RatingModal';
 import { AnimatedCounter } from '../components/motion/AnimatedCounter';
 import type { BookingRecord, SubscriptionPlan, SubscriptionTier } from '../types/models';
 import { bookingService } from '../services/bookingService';
+import { isSafePaymobCheckoutUrl, paymentService } from '../services/paymentService';
 import { subscriptionService } from '../services/subscriptionService';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
@@ -40,6 +41,7 @@ export const MemberDashboardPage: React.FC = () => {
   const [qrBooking, setQrBooking] = useState<BookingRecord | null>(null);
   const [ratingBooking, setRatingBooking] = useState<BookingRecord | null>(null);
   const [planBusy, setPlanBusy] = useState<SubscriptionTier | null>(null);
+  const [paymobEnabled, setPaymobEnabled] = useState(false);
 
   const loadBookings = async () => {
     if (!user) return;
@@ -64,6 +66,14 @@ export const MemberDashboardPage: React.FC = () => {
       })
       .catch(() => {
         if (active) setPlans([]);
+      });
+    paymentService
+      .getPaymobConfig()
+      .then((cfg) => {
+        if (active) setPaymobEnabled(cfg.enabled);
+      })
+      .catch(() => {
+        if (active) setPaymobEnabled(false);
       });
     return () => {
       active = false;
@@ -107,6 +117,14 @@ export const MemberDashboardPage: React.FC = () => {
 
   const handleCompletePayment = async (bookingId: string) => {
     try {
+      if (paymobEnabled) {
+        const checkout = await paymentService.initiateBookingCheckout(bookingId);
+        if (!isSafePaymobCheckoutUrl(checkout.checkoutUrl)) {
+          throw new Error(isAr ? 'رابط الدفع غير صالح.' : 'Invalid payment redirect URL.');
+        }
+        window.location.assign(checkout.checkoutUrl);
+        return;
+      }
       await bookingService.completePayment(bookingId);
       await loadBookings();
       showToast(
@@ -131,11 +149,21 @@ export const MemberDashboardPage: React.FC = () => {
   const handleSwitchPlan = async (tier: SubscriptionTier, name: string) => {
     setPlanBusy(tier);
     try {
+      if (paymobEnabled) {
+        const checkout = await paymentService.initiateSubscriptionCheckout(tier);
+        if (!isSafePaymobCheckoutUrl(checkout.checkoutUrl)) {
+          throw new Error(isAr ? 'رابط الدفع غير صالح.' : 'Invalid payment redirect URL.');
+        }
+        window.location.assign(checkout.checkoutUrl);
+        return;
+      }
       await changeSubscription(tier);
       showToast(
         isAr ? `تم تحديث اشتراكك إلى باقة ${name}` : `Subscription updated to ${name}`,
         'success',
       );
+    } catch (err) {
+      showToast((err as { message?: string }).message || 'Subscription update failed', 'error');
     } finally {
       setPlanBusy(null);
     }

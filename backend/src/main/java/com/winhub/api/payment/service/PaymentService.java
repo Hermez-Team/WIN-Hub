@@ -6,8 +6,11 @@ import com.winhub.api.exception.ResourceNotFoundException;
 import com.winhub.api.payment.dto.PaymentResponse;
 import com.winhub.api.payment.entity.Payment;
 import com.winhub.api.payment.repository.PaymentRepository;
+import com.winhub.api.security.Role;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,27 @@ public class PaymentService {
         return paymentRepository.findByUserIdOrderByPaidAtDesc(user.getId()).stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getPaymentById(String authenticatedIdentifier, Integer paymentId) {
+        User actor = userRepository.findByEmailIgnoreCaseOrPhone(authenticatedIdentifier, authenticatedIdentifier)
+                .orElseThrow(() -> new ResourceNotFoundException("common.not_found"));
+        Payment payment = paymentRepository.findWithDetailsById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("common.not_found"));
+
+        Integer ownerId = null;
+        if (payment.getBooking() != null && payment.getBooking().getUser() != null) {
+            ownerId = payment.getBooking().getUser().getId();
+        } else if (payment.getSubscription() != null && payment.getSubscription().getUser() != null) {
+            ownerId = payment.getSubscription().getUser().getId();
+        }
+
+        boolean isPrivileged = actor.getRole() == Role.ADMIN || actor.getRole() == Role.STAFF;
+        if (!isPrivileged && !Objects.equals(actor.getId(), ownerId)) {
+            throw new AccessDeniedException("Cannot view another user's payment");
+        }
+        return toResponse(payment);
     }
 
     @Transactional(readOnly = true)
