@@ -14,10 +14,12 @@ import com.winhub.api.auth.dto.SocialLinksDto;
 import com.winhub.api.auth.dto.UserProfileDto;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.service.AuthService;
+import com.winhub.api.booking.service.BookingService;
 import com.winhub.api.config.CorsConfig;
 import com.winhub.api.config.LocalizationConfig;
 import com.winhub.api.config.SecurityConfig;
 import com.winhub.api.exception.GlobalExceptionHandler;
+import com.winhub.api.payment.service.SubscriptionService;
 import com.winhub.api.security.CustomUserDetailsService;
 import com.winhub.api.security.JwtAuthenticationFilter;
 import com.winhub.api.security.JwtService;
@@ -36,7 +38,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({AuthController.class, UserController.class})
+@WebMvcTest({AuthController.class, UserController.class, AdminUserController.class})
 @Import({
         SecurityConfig.class,
         CorsConfig.class,
@@ -59,6 +61,12 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private BookingService bookingService;
+
+    @MockitoBean
+    private SubscriptionService subscriptionService;
 
     @MockitoBean
     private CustomUserDetailsService userDetailsService;
@@ -244,6 +252,42 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Anon\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminRoleUpdateForbiddenForMember() throws Exception {
+        String memberToken = stubAuthenticatedMember();
+
+        mockMvc.perform(patch("/api/v1/admin/users/2/role")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + memberToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminRoleUpdateAllowedForAdmin() throws Exception {
+        User admin = new User();
+        admin.setId(99);
+        admin.setEmail("admin@winhub.com");
+        admin.setRole(Role.ADMIN);
+        String adminToken = jwtService.generateToken(admin);
+
+        when(userDetailsService.loadUserByUsername("admin@winhub.com"))
+                .thenReturn(new org.springframework.security.core.userdetails.User(
+                        "admin@winhub.com", "$2a$10$hashed",
+                        true, true, true, true,
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                ));
+        when(authService.updateUserRole("admin@winhub.com", 1, Role.STAFF))
+                .thenReturn(sampleUserProfile());
+
+        mockMvc.perform(patch("/api/v1/admin/users/1/role")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"STAFF\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value("1"));
     }
 
     private String stubAuthenticatedMember() {
