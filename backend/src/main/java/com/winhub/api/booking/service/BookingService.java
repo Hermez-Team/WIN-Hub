@@ -170,11 +170,17 @@ public class BookingService {
             throw new ConflictException("booking.slot_conflict");
         }
 
+        Optional<Subscription> activeSubOpt = findActiveSubscription(bookingOwner.getId());
+        String activeTier = activeSubOpt
+                .map(Subscription::getPlan)
+                .map(p -> p.getPlanName() != null ? p.getPlanName().trim().toUpperCase(Locale.ROOT) : null)
+                .orElse(null);
         int availableSubHours = computeRemainingSubscriptionSeatHours(bookingOwner.getId());
+        int availablePodBonusHours = computeRemainingPodBonusHours(bookingOwner.getId(), activeSubOpt.orElse(null));
         boolean wantsSubHours = request.isUseSubscriptionHours()
                 || "SUBSCRIPTION".equalsIgnoreCase(request.getPaymentMethod());
         PricingService.PriceCalculation pricing = pricingService.calculate(
-                chosenSpace, durationHours, wantsSubHours, availableSubHours);
+                chosenSpace, durationHours, wantsSubHours, availableSubHours, activeTier, availablePodBonusHours);
 
         String method = normalizePaymentMethod(request.getPaymentMethod());
         if (pricing.subscriptionHoursUsed() > 0) {
@@ -364,30 +370,50 @@ public class BookingService {
     }
 
     public int computeRemainingSubscriptionSeatHours(Integer userId) {
-        Optional<Subscription> activeSubOpt = subscriptionRepository
-                .findFirstByUserIdAndStatusIgnoreCaseOrderByEndDateDesc(userId, "active");
+        Optional<Subscription> activeSubOpt = findActiveSubscription(userId);
         if (activeSubOpt.isEmpty()) {
             return 0;
         }
         Subscription sub = activeSubOpt.get();
-        if (sub.getEndDate() != null && sub.getEndDate().isBefore(LocalDate.now(HUB_ZONE))) {
-            return 0;
-        }
         int totalIncluded = sub.getPlan() != null && sub.getPlan().getIncludedSeatHours() != null
                 ? sub.getPlan().getIncludedSeatHours()
                 : 0;
+        if (totalIncluded <= 0 || sub.getStartDate() == null || sub.getEndDate() == null) {
+            return totalIncluded;
+        }
+        int usedHours = countSubscriptionHoursUsedInPeriod(userId, sub, "SHARED_SEAT");
+        return Math.max(0, totalIncluded - usedHours);
+    }
+
+    private Optional<Subscription> findActiveSubscription(Integer userId) {
+        return subscriptionRepository
+                .findFirstByUserIdAndStatusIgnoreCaseOrderByEndDateDesc(userId, "active")
+                .filter(sub -> sub.getEndDate() == null || !sub.getEndDate().isBefore(LocalDate.now(HUB_ZONE)));
+    }
+
+    private int computeRemainingPodBonusHours(Integer userId, Subscription sub) {
+        if (sub == null || sub.getPlan() == null || sub.getStartDate() == null || sub.getEndDate() == null) {
+            return 0;
+        }
+        int bonusTotal = PricingService.podBonusHoursForTier(sub.getPlan().getPlanName());
+        if (bonusTotal <= 0) {
+            return 0;
+        }
+        int usedPodHours = countSubscriptionHoursUsedInPeriod(userId, sub, "PRIVACY_POD");
+        return Math.max(0, bonusTotal - usedPodHours);
+    }
+
+    private int countSubscriptionHoursUsedInPeriod(Integer userId, Subscription sub, String targetSpaceType) {
         Instant periodStart = sub.getStartDate().atStartOfDay(HUB_ZONE).toInstant();
         Instant periodEnd = sub.getEndDate().plusDays(1).atStartOfDay(HUB_ZONE).toInstant();
-
-        int usedHours = bookingRepository.findByUserIdOrderByStartTimeDesc(userId).stream()
+        return bookingRepository.findByUserIdOrderByStartTimeDesc(userId).stream()
                 .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
-                .filter(b -> "SHARED_SEAT".equals(SpaceService.normalizeSpaceType(b.getSpace().getSpaceType())))
+                .filter(b -> b.getSpace() != null
+                        && targetSpaceType.equals(SpaceService.normalizeSpaceType(b.getSpace().getSpaceType())))
                 .filter(b -> !b.getStartTime().isBefore(periodStart) && b.getStartTime().isBefore(periodEnd))
                 .filter(b -> b.getTotalPrice() != null && b.getTotalPrice().compareTo(BigDecimal.ZERO) == 0)
                 .mapToInt(b -> (int) Math.max(1, Duration.between(b.getStartTime(), b.getEndTime()).toHours()))
                 .sum();
-
-        return Math.max(0, totalIncluded - usedHours);
     }
 
     private Optional<Booking> findBookingForCheckIn(String query) {
