@@ -10,12 +10,21 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.winhub.api.auth.entity.User;
+import com.winhub.api.auth.repository.UserRepository;
+import com.winhub.api.booking.entity.Booking;
+import com.winhub.api.booking.repository.BookingRepository;
 import com.winhub.api.member.dto.MemberProfileRequest;
 import com.winhub.api.member.dto.MemberProfileResponse;
 import com.winhub.api.member.dto.SpecialIdCardResponse;
 import com.winhub.api.member.entity.MemberProfile;
 import com.winhub.api.member.repository.MemberRepository;
+import com.winhub.api.payment.entity.Subscription;
+import com.winhub.api.payment.repository.SubscriptionRepository;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,12 +38,23 @@ class MemberServiceTest {
 
     @Mock
     private MemberRepository memberRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private BookingRepository bookingRepository;
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
 
     private MemberService memberService;
 
     @BeforeEach
     void setUp() {
-        memberService = new MemberService(memberRepository);
+        memberService = new MemberService(
+                memberRepository,
+                userRepository,
+                bookingRepository,
+                subscriptionRepository
+        );
     }
 
     @Test
@@ -73,14 +93,46 @@ class MemberServiceTest {
     }
 
     @Test
-    void deleteMyAccountDeletesMember() {
-        MemberProfile member = buildMember();
-        when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
-                .thenReturn(Optional.of(member));
+    void deleteMyAccountAnonymizesPiiAndCancelsUpcomingBookingsAndSubscriptions() {
+        User user = new User();
+        user.setId(1);
+        user.setFullName("Kerollos Samer");
+        user.setEmail("kero@example.com");
+        user.setPhone("+201001234567");
+        user.setUniversityOrJob("Cairo University");
+        user.setProfilePhotoUrl("https://cdn.example.com/p.png");
+        user.setQrCodeToken("WIN-ABC123");
+        user.setPublic(true);
+        user.setPasswordHash("$2a$10$hash");
+
+        Booking futureBooking = new Booking();
+        futureBooking.setId(10);
+        futureBooking.setStartTime(Instant.now().plus(Duration.ofDays(1)));
+        futureBooking.setStatus("confirmed");
+
+        Subscription activeSub = new Subscription();
+        activeSub.setId(5);
+        activeSub.setStatus("active");
+
+        when(userRepository.findByEmailIgnoreCaseOrPhone("kero@example.com", "kero@example.com"))
+                .thenReturn(Optional.of(user));
+        when(bookingRepository.findByUserIdOrderByStartTimeDesc(1))
+                .thenReturn(List.of(futureBooking));
+        when(subscriptionRepository.findByUserIdAndStatusIgnoreCase(1, "active"))
+                .thenReturn(List.of(activeSub));
 
         memberService.deleteMyAccount("kero@example.com");
 
-        verify(memberRepository).delete(member);
+        assertEquals("Deleted Member", user.getFullName());
+        assertTrue(user.getEmail().endsWith("@anonymized.winhub.local"));
+        assertNull(user.getPhone());
+        assertNull(user.getUniversityOrJob());
+        assertNull(user.getProfilePhotoUrl());
+        assertFalse(user.isPublic());
+        assertTrue(user.getPasswordHash().startsWith("!DELETED!"));
+        assertEquals("cancelled", futureBooking.getStatus());
+        assertEquals("cancelled", activeSub.getStatus());
+        verify(userRepository).save(user);
     }
 
     @Test
