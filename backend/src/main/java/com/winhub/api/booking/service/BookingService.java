@@ -158,11 +158,16 @@ public class BookingService {
         }
 
         Space chosenSpace = null;
-        for (Space space : candidates) {
-            int cap = space.getCapacity() != null ? space.getCapacity() : 1;
-            long overlapping = bookingRepository.countActiveOverlappingForSpace(space.getId(), startTime, endTime);
+        for (Space candidate : candidates) {
+            // FR-202: Lock the Space row in DB order (id ASC) to prevent concurrent overbooking races
+            Space lockedSpace = spaceRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+            if (lockedSpace == null || !"available".equalsIgnoreCase(lockedSpace.getStatus())) {
+                continue;
+            }
+            int cap = lockedSpace.getCapacity() != null ? lockedSpace.getCapacity() : 1;
+            long overlapping = bookingRepository.countActiveOverlappingForSpace(lockedSpace.getId(), startTime, endTime);
             if (overlapping < cap) {
-                chosenSpace = space;
+                chosenSpace = lockedSpace;
                 break;
             }
         }
