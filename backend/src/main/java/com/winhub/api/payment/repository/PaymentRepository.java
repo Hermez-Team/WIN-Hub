@@ -12,6 +12,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Integer> {
 
+    @EntityGraph(attributePaths = {"booking", "booking.user", "subscription", "subscription.user", "subscription.plan"})
+    Optional<Payment> findWithDetailsById(Integer id);
+
     Optional<Payment> findFirstByBookingIdOrderByPaidAtDesc(Integer bookingId);
 
     @EntityGraph(attributePaths = {"booking", "subscription", "subscription.plan"})

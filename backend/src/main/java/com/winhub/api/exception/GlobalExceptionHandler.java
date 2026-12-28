@@ -49,6 +49,12 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.CONFLICT, resolveMessage(ex.getMessageKey()), request, null);
     }
 
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ResponseEntity<ApiErrorResponse> handlePaymentGateway(PaymentGatewayException ex,
+                                                                 HttpServletRequest request) {
+        return buildError(ex.getStatus(), resolveMessage(ex.getMessageKey()), request, null);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex,
                                                              HttpServletRequest request) {

@@ -3,8 +3,39 @@ import type { SpaceType } from '../utils/pricing';
 export type UserRole = 'MEMBER' | 'STAFF' | 'ADMIN';
 export type SubscriptionTier = 'BRONZE' | 'SILVER' | 'GOLD';
 export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED';
-export type PaymentMethod = 'WALLET' | 'INSTAPAY' | 'FAWRY' | 'CASH' | 'SUBSCRIPTION';
+export type PaymentMethod = 'PAYMOB' | 'WALLET' | 'INSTAPAY' | 'FAWRY' | 'CASH' | 'SUBSCRIPTION';
 export type PaymentStatus = 'PAID' | 'PENDING' | 'REFUNDED' | 'SUBSCRIPTION_DEDUCTED';
+
+export interface PaymobConfigResponse {
+  enabled: boolean;
+  provider: string;
+  currency: string;
+  supportedChannels: string[];
+}
+
+export interface PaymobCheckoutResponse {
+  paymentId: string;
+  targetType: 'BOOKING' | 'SUBSCRIPTION';
+  targetId: string;
+  amountEgp: number;
+  currency: string;
+  status: string;
+  checkoutUrl: string;
+  intentionId: string;
+  specialReference: string;
+}
+
+export interface PaymentReceiptRecord {
+  paymentId: string;
+  receiptNumber: string;
+  targetType: 'BOOKING' | 'SUBSCRIPTION';
+  targetId: string;
+  amount: number;
+  currency: string;
+  method: string;
+  status: string;
+  paidAt: string;
+}
 export type EventCategory = 'workshop' | 'webinar' | 'study' | 'networking';
 export type InventoryCategory = 'BEVERAGES' | 'FOOD' | 'STATIONERY';
 

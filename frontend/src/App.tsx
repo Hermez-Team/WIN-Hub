@@ -14,6 +14,7 @@ import { BookingPage } from './pages/BookingPage';
 import { EventsPage } from './pages/EventsPage';
 import { MemberDashboardPage } from './pages/MemberDashboardPage';
 import { SpecialIdPage } from './pages/SpecialIdPage';
+import { PaymentResultPage } from './pages/PaymentResultPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminCheckInPage } from './pages/AdminCheckInPage';
 import { AdminInventoryPage } from './pages/AdminInventoryPage';
@@ -70,6 +71,14 @@ const AppRoutes: React.FC = () => {
           element={
             <ProtectedRoute allowedRoles={['MEMBER', 'STAFF', 'ADMIN']}>
               <SpecialIdPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/payment/result"
+          element={
+            <ProtectedRoute allowedRoles={['MEMBER', 'STAFF', 'ADMIN']}>
+              <PaymentResultPage />
             </ProtectedRoute>
           }
         />

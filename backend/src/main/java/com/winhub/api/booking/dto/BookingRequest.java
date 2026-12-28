@@ -40,7 +40,7 @@ public class BookingRequest {
     private Integer durationHours;
 
     @NotBlank(message = "{validation.required}")
-    @Pattern(regexp = "^(WALLET|MOBILE_WALLET|INSTAPAY|FAWRY|CASH|SUBSCRIPTION)$", message = "{common.bad_request}")
+    @Pattern(regexp = "^(PAYMOB|CARD|WALLET|MOBILE_WALLET|INSTAPAY|FAWRY|CASH|SUBSCRIPTION)$", message = "{common.bad_request}")
     private String paymentMethod;
 
     private boolean useSubscriptionHours;

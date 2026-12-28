@@ -61,3 +61,13 @@ app:
     whatsapp-url: ${WHATSAPP_COMMUNITY_URL:}
   localization:
     default-language: ar
+  paymob:
+    base-url: ${PAYMOB_BASE_URL:https://accept.paymob.com}
+    checkout-base-url: ${PAYMOB_CHECKOUT_BASE_URL:https://accept.paymob.com/unifiedcheckout/}
+    secret-key: ${PAYMOB_SECRET_KEY:}
+    public-key: ${PAYMOB_PUBLIC_KEY:}
+    hmac-secret: ${PAYMOB_HMAC_SECRET:}
+    integration-ids: ${PAYMOB_INTEGRATION_IDS:}
+    notification-url: ${PAYMOB_NOTIFICATION_URL:}
+    redirection-url: ${PAYMOB_REDIRECTION_URL:}
+    currency: ${PAYMOB_CURRENCY:EGP}

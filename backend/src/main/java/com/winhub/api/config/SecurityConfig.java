@@ -75,8 +75,11 @@ public class SecurityConfig {
                                                                 "/api/v1/events",
                                                                 "/api/v1/events/**",
                                                                 "/api/v1/subscriptions/plans",
-                                                                "/api/v1/bookings/availability")
+                                                                "/api/v1/bookings/availability",
+                                                                "/api/v1/payments/paymob/config")
                                                 .permitAll()
+                                                // Paymob server-to-server webhook is strictly authenticated via HMAC-SHA512
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/payments/paymob/webhook").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/inquiries").permitAll()
                                                 .requestMatchers("/api/v1/admin/**", "/api/v1/analytics/**")
                                                 .hasRole("ADMIN")
