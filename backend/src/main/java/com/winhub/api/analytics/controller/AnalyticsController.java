@@ -5,6 +5,7 @@ import com.winhub.api.analytics.service.AnalyticsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -18,7 +19,10 @@ public class AnalyticsController {
     }
 
     @GetMapping({"/api/v1/admin/analytics", "/api/v1/analytics/report"})
-    public ResponseEntity<AnalyticsReportResponse> getAnalyticsSnapshot() {
-        return ResponseEntity.ok(analyticsService.getSnapshot());
+    public ResponseEntity<AnalyticsReportResponse> getAnalyticsSnapshot(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String spaceType) {
+        return ResponseEntity.ok(analyticsService.getSnapshot(from, to, spaceType));
     }
 }
