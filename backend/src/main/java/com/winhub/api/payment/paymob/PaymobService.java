@@ -5,6 +5,7 @@ import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.booking.entity.Booking;
 import com.winhub.api.booking.repository.BookingRepository;
 import com.winhub.api.booking.service.BookingService;
+import com.winhub.api.checkin.service.QrTokenService;
 import com.winhub.api.exception.BadRequestException;
 import com.winhub.api.exception.ConflictException;
 import com.winhub.api.exception.PaymentGatewayException;
@@ -52,6 +53,7 @@ public class PaymobService {
     private final SubscriptionPlanRepository planRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final PaymentRepository paymentRepository;
+    private final QrTokenService qrTokenService;
 
     public PaymobService(PaymobProperties properties,
                          PaymobClient paymobClient,
@@ -60,7 +62,8 @@ public class PaymobService {
                          BookingRepository bookingRepository,
                          SubscriptionPlanRepository planRepository,
                          SubscriptionRepository subscriptionRepository,
-                         PaymentRepository paymentRepository) {
+                         PaymentRepository paymentRepository,
+                         QrTokenService qrTokenService) {
         this.properties = properties;
         this.paymobClient = paymobClient;
         this.hmacVerifier = hmacVerifier;
@@ -69,6 +72,7 @@ public class PaymobService {
         this.planRepository = planRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.paymentRepository = paymentRepository;
+        this.qrTokenService = qrTokenService;
     }
 
     public PaymobConfigResponse getPublicConfig() {
@@ -303,6 +307,14 @@ public class PaymobService {
             if ("pending".equalsIgnoreCase(booking.getStatus())
                     || "pending_payment".equalsIgnoreCase(booking.getStatus())) {
                 booking.setStatus("confirmed");
+                if (booking.getEntryQrToken() == null || !booking.getEntryQrToken().startsWith("WINQR.")) {
+                    Integer spaceId = booking.getSpace() != null ? booking.getSpace().getId() : 0;
+                    booking.setEntryQrToken(qrTokenService.generateEntryToken(
+                            booking.getUser().getId(),
+                            spaceId,
+                            booking.getStartTime(),
+                            booking.getEndTime()));
+                }
                 bookingRepository.save(booking);
             }
         } else if (payment.getSubscription() != null) {

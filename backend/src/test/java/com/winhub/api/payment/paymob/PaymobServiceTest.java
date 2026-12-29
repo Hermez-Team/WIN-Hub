@@ -10,6 +10,7 @@ import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.booking.entity.Booking;
 import com.winhub.api.booking.repository.BookingRepository;
+import com.winhub.api.checkin.service.QrTokenService;
 import com.winhub.api.exception.BadRequestException;
 import com.winhub.api.exception.PaymentGatewayException;
 import com.winhub.api.payment.entity.Payment;
@@ -74,7 +75,8 @@ class PaymobServiceTest {
                 bookingRepository,
                 planRepository,
                 subscriptionRepository,
-                paymentRepository);
+                paymentRepository,
+                new QrTokenService());
     }
 
     @Test

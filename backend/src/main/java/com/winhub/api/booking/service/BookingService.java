@@ -197,7 +197,10 @@ public class BookingService {
         booking.setEndTime(endTime);
         booking.setTotalPrice(pricing.totalPrice());
         booking.setStatus(autoConfirmed ? "confirmed" : "pending");
-        booking.setEntryQrToken(qrTokenService.generateEntryToken(bookingOwner.getId(), chosenSpace.getId(), endTime));
+        // FR-301: Only issue a signed session-window QR token upon confirmation
+        booking.setEntryQrToken(autoConfirmed
+                ? qrTokenService.generateEntryToken(bookingOwner.getId(), chosenSpace.getId(), startTime, endTime)
+                : qrTokenService.generatePendingPlaceholder());
 
         Booking saved = bookingRepository.save(booking);
 
@@ -223,6 +226,13 @@ public class BookingService {
         }
 
         booking.setStatus("confirmed");
+        if (booking.getEntryQrToken() == null || !booking.getEntryQrToken().startsWith("WINQR.")) {
+            booking.setEntryQrToken(qrTokenService.generateEntryToken(
+                    booking.getUser().getId(),
+                    booking.getSpace().getId(),
+                    booking.getStartTime(),
+                    booking.getEndTime()));
+        }
         Booking saved = bookingRepository.save(booking);
 
         Payment payment = paymentRepository.findFirstByBookingIdOrderByPaidAtDesc(saved.getId())
@@ -266,6 +276,14 @@ public class BookingService {
         }
 
         booking.setStatus(toDbBookingStatus(targetStatus));
+        if ("CONFIRMED".equals(targetStatus)
+                && (booking.getEntryQrToken() == null || !booking.getEntryQrToken().startsWith("WINQR."))) {
+            booking.setEntryQrToken(qrTokenService.generateEntryToken(
+                    booking.getUser().getId(),
+                    booking.getSpace().getId(),
+                    booking.getStartTime(),
+                    booking.getEndTime()));
+        }
         if ("CHECKED_IN".equals(targetStatus) && booking.getCheckedInAt() == null) {
             booking.setCheckedInAt(Instant.now());
             booking.setCheckinMethod("MANUAL");
@@ -336,13 +354,19 @@ public class BookingService {
         Booking booking = findBookingWithDetails(bookingId);
         enforceBookingAccess(actor, booking);
 
+        String apiStatus = toApiBookingStatus(booking.getStatus());
+        if ("PENDING_PAYMENT".equals(apiStatus) || "CANCELLED".equals(apiStatus)
+                || booking.getEntryQrToken() == null || !booking.getEntryQrToken().startsWith("WINQR.")) {
+            throw new BadRequestException("checkin.qr.invalid");
+        }
+
         String qrBase64 = QrCodeUtil.generateBase64Png(booking.getEntryQrToken());
         return new QrTokenResponse(
                 String.valueOf(booking.getId()),
                 formatBookingRef(booking.getId()),
                 booking.getEntryQrToken(),
                 qrBase64,
-                toApiBookingStatus(booking.getStatus())
+                apiStatus
         );
     }
 
@@ -527,6 +551,13 @@ public class BookingService {
                 ? String.format("PAY-%05d", payment.getId())
                 : formatBookingRef(booking.getId());
 
+        String apiStatus = toApiBookingStatus(booking.getStatus());
+        String visibleQrToken = ("PENDING_PAYMENT".equals(apiStatus)
+                || booking.getEntryQrToken() == null
+                || !booking.getEntryQrToken().startsWith("WINQR."))
+                ? ""
+                : booking.getEntryQrToken();
+
         return new BookingResponse(
                 String.valueOf(booking.getId()),
                 formatBookingRef(booking.getId()),
@@ -546,8 +577,8 @@ public class BookingService {
                 paymentMethod,
                 paymentStatus,
                 paymentRef,
-                toApiBookingStatus(booking.getStatus()),
-                booking.getEntryQrToken(),
+                apiStatus,
+                visibleQrToken,
                 booking.getRating() != null ? booking.getRating().intValue() : null,
                 booking.getFeedbackComment(),
                 booking.getStartTime().toString()
