@@ -10,6 +10,7 @@ import com.winhub.api.booking.repository.BookingRepository;
 import com.winhub.api.event.entity.Event;
 import com.winhub.api.event.repository.EventRegistrationRepository;
 import com.winhub.api.event.repository.EventRepository;
+import com.winhub.api.exception.BadRequestException;
 import com.winhub.api.inventory.entity.InventoryItem;
 import com.winhub.api.inventory.repository.InventoryItemRepository;
 import com.winhub.api.payment.entity.Payment;
@@ -22,10 +23,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AnalyticsService {
 
     private static final ZoneId HUB_ZONE = ZoneId.of("Africa/Cairo");
+    private static final Set<String> ALLOWED_SPACE_TYPES = Set.of("SHARED_SEAT", "PRIVACY_POD", "MEETING_ROOM");
 
     private final BookingRepository bookingRepository;
     private final PaymentRepository paymentRepository;
@@ -61,33 +65,44 @@ public class AnalyticsService {
     }
 
     @Transactional(readOnly = true)
-    public AnalyticsReportResponse getSnapshot(LocalDate from, LocalDate to, String spaceType) {
-        String normalizedType = (spaceType != null && !spaceType.isBlank() && !"ALL".equalsIgnoreCase(spaceType.trim()))
-                ? SpaceService.normalizeSpaceType(spaceType)
-                : null;
-        Instant fromInstant = from != null ? from.atStartOfDay(HUB_ZONE).toInstant() : null;
-        Instant toInstant = to != null ? to.plusDays(1).atStartOfDay(HUB_ZONE).toInstant() : null;
+    public AnalyticsReportResponse getSnapshot(String fromDateRaw, String toDateRaw, String spaceTypeRaw) {
+        LocalDate fromDate = parseOptionalDate(fromDateRaw);
+        LocalDate toDate = parseOptionalDate(toDateRaw);
+        if (fromDate != null && toDate != null && toDate.isBefore(fromDate)) {
+            throw new BadRequestException("common.bad_request");
+        }
+        String spaceTypeFilter = parseOptionalSpaceType(spaceTypeRaw);
+
+        Instant fromInstant = fromDate != null ? fromDate.atStartOfDay(HUB_ZONE).toInstant() : null;
+        Instant toInstantExclusive = toDate != null ? toDate.plusDays(1).atStartOfDay(HUB_ZONE).toInstant() : null;
 
         List<Booking> allBookings = bookingRepository.findAllByOrderByStartTimeDesc();
         List<Booking> activeBookings = allBookings.stream()
                 .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
-                .filter(b -> fromInstant == null || (b.getStartTime() != null && !b.getStartTime().isBefore(fromInstant)))
-                .filter(b -> toInstant == null || (b.getStartTime() != null && b.getStartTime().isBefore(toInstant)))
-                .filter(b -> normalizedType == null || (b.getSpace() != null
-                        && normalizedType.equals(SpaceService.normalizeSpaceType(b.getSpace().getSpaceType()))))
+                .filter(b -> isWithinRange(b.getStartTime(), fromInstant, toInstantExclusive))
+                .filter(b -> spaceTypeFilter == null
+                        || (b.getSpace() != null
+                        && spaceTypeFilter.equals(SpaceService.normalizeSpaceType(b.getSpace().getSpaceType()))))
                 .toList();
+
         List<Payment> completedPayments = paymentRepository.findAllByOrderByPaidAtDesc().stream()
                 .filter(p -> "completed".equalsIgnoreCase(p.getStatus()) || "paid".equalsIgnoreCase(p.getStatus()))
-                .filter(p -> fromInstant == null || (p.getPaidAt() != null && !p.getPaidAt().isBefore(fromInstant)))
-                .filter(p -> toInstant == null || (p.getPaidAt() != null && p.getPaidAt().isBefore(toInstant)))
-                .filter(p -> normalizedType == null || (p.getBooking() != null && p.getBooking().getSpace() != null
-                        && normalizedType.equals(SpaceService.normalizeSpaceType(p.getBooking().getSpace().getSpaceType()))))
+                .filter(p -> isWithinRange(p.getPaidAt(), fromInstant, toInstantExclusive))
+                .filter(p -> spaceTypeFilter == null
+                        || (p.getBooking() != null && p.getBooking().getSpace() != null
+                        && spaceTypeFilter.equals(SpaceService.normalizeSpaceType(p.getBooking().getSpace().getSpaceType()))))
                 .toList();
-        List<Space> spaces = spaceRepository.findAllByOrderByIdAsc().stream()
-                .filter(s -> normalizedType == null || normalizedType.equals(SpaceService.normalizeSpaceType(s.getSpaceType())))
-                .toList();
+
+        List<Space> allSpaces = spaceRepository.findAllByOrderByIdAsc();
+        List<Space> spaces = spaceTypeFilter == null
+                ? allSpaces
+                : allSpaces.stream()
+                        .filter(s -> spaceTypeFilter.equals(SpaceService.normalizeSpaceType(s.getSpaceType())))
+                        .toList();
         List<InventoryItem> items = inventoryItemRepository.findAllByOrderByIdAsc();
-        List<Event> events = eventRepository.findAllByOrderByEventDateAsc();
+        List<Event> events = eventRepository.findAllByOrderByEventDateAsc().stream()
+                .filter(e -> isWithinRange(e.getEventDate(), fromInstant, toInstantExclusive))
+                .toList();
 
         int totalBookings = activeBookings.size();
         double totalBookingRev = activeBookings.stream()
@@ -224,5 +239,40 @@ public class AnalyticsService {
                 .count();
         int pct = (int) Math.round((count * 100.0) / totalBookings);
         return new ResourceUtilizationPoint(type, nameAr, nameEn, count, pct, String.valueOf(cap));
+    }
+
+    private LocalDate parseOptionalDate(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException ex) {
+            throw new BadRequestException("common.bad_request");
+        }
+    }
+
+    private String parseOptionalSpaceType(String raw) {
+        if (raw == null || raw.isBlank() || "ALL".equalsIgnoreCase(raw.trim())) {
+            return null;
+        }
+        String normalized = SpaceService.normalizeSpaceType(raw);
+        if (!ALLOWED_SPACE_TYPES.contains(normalized)) {
+            throw new BadRequestException("common.bad_request");
+        }
+        return normalized;
+    }
+
+    private boolean isWithinRange(Instant instant, Instant fromInclusive, Instant toExclusive) {
+        if (instant == null) {
+            return fromInclusive == null && toExclusive == null;
+        }
+        if (fromInclusive != null && instant.isBefore(fromInclusive)) {
+            return false;
+        }
+        if (toExclusive != null && !instant.isBefore(toExclusive)) {
+            return false;
+        }
+        return true;
     }
 }

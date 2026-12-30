@@ -1,11 +1,20 @@
 package com.winhub.api.member.service;
 
+import com.winhub.api.auth.entity.User;
+import com.winhub.api.auth.repository.UserRepository;
+import com.winhub.api.booking.entity.Booking;
+import com.winhub.api.booking.repository.BookingRepository;
 import com.winhub.api.common.QrCodeUtil;
 import com.winhub.api.member.dto.MemberProfileRequest;
 import com.winhub.api.member.dto.MemberProfileResponse;
 import com.winhub.api.member.dto.SpecialIdCardResponse;
 import com.winhub.api.member.entity.MemberProfile;
 import com.winhub.api.member.repository.MemberRepository;
+import com.winhub.api.payment.entity.Subscription;
+import com.winhub.api.payment.repository.SubscriptionRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +24,18 @@ import org.springframework.web.server.ResponseStatusException;
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final UserRepository userRepository;
+    private final BookingRepository bookingRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
-    public MemberService(MemberRepository memberRepository) {
+    public MemberService(MemberRepository memberRepository,
+                         UserRepository userRepository,
+                         BookingRepository bookingRepository,
+                         SubscriptionRepository subscriptionRepository) {
         this.memberRepository = memberRepository;
+        this.userRepository = userRepository;
+        this.bookingRepository = bookingRepository;
+        this.subscriptionRepository = subscriptionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -57,21 +75,51 @@ public class MemberService {
         return toProfileResponse(saved);
     }
 
+    /**
+     * NFR-02 (PDPL Law 151/2020): Anonymizes all personal data, invalidates credentials
+     * and existing JWTs, cancels upcoming bookings and active subscriptions, and preserves
+     * referential integrity for historical financial/payment records.
+     */
     @Transactional
     public void deleteMyAccount(String email) {
-        MemberProfile member = findByEmail(email);
-        long ts = System.currentTimeMillis();
-        member.setFullName("Deleted Member");
-        member.setEmail("deleted_" + member.getId() + "_" + ts + "@deleted.winhub.local");
-        member.setPhone(null);
-        member.setUniversityOrJob(null);
-        member.setProfilePhotoUrl(null);
-        member.setBio(null);
-        member.setHobbies(null);
-        member.setSocialLinks(null);
-        member.setPublic(false);
-        member.setQrCodeToken("DELETED-" + member.getId() + "-" + ts);
-        memberRepository.save(member);
+        User user = userRepository.findByEmailIgnoreCaseOrPhone(email, email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "common.not_found"));
+
+        Instant now = Instant.now();
+        List<Booking> upcomingBookings = bookingRepository.findByUserIdOrderByStartTimeDesc(user.getId()).stream()
+                .filter(b -> b.getStartTime() != null && b.getStartTime().isAfter(now))
+                .filter(b -> "pending".equalsIgnoreCase(b.getStatus())
+                        || "pending_payment".equalsIgnoreCase(b.getStatus())
+                        || "confirmed".equalsIgnoreCase(b.getStatus()))
+                .toList();
+        for (Booking booking : upcomingBookings) {
+            booking.setStatus("cancelled");
+        }
+        if (!upcomingBookings.isEmpty()) {
+            bookingRepository.saveAll(upcomingBookings);
+        }
+
+        List<Subscription> activeSubs = subscriptionRepository.findByUserIdAndStatusIgnoreCase(user.getId(), "active");
+        for (Subscription sub : activeSubs) {
+            sub.setStatus("cancelled");
+        }
+        if (!activeSubs.isEmpty()) {
+            subscriptionRepository.saveAll(activeSubs);
+        }
+
+        String token = UUID.randomUUID().toString().replace("-", "");
+        user.setFullName("Deleted Member");
+        user.setEmail("deleted-" + user.getId() + "-" + token.substring(0, 8) + "@anonymized.winhub.local");
+        user.setPhone(null);
+        user.setUniversityOrJob(null);
+        user.setProfilePhotoUrl(null);
+        user.setBio(null);
+        user.setHobbies(null);
+        user.setSocialLinks(null);
+        user.setPublic(false);
+        user.setQrCodeToken("DEL-" + token.substring(0, 12));
+        user.setPasswordHash("!DELETED!" + token);
+        userRepository.save(user);
     }
 
     @Transactional(readOnly = true)
