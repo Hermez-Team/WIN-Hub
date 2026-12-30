@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,15 +38,22 @@ public class SpaceController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'spaces')")
     public ResponseEntity<SpaceResponse> create(@Valid @RequestBody SpaceRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(spaceService.create(request));
     }
 
     @PatchMapping("/{resourceId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'spaces')")
     public ResponseEntity<SpaceResponse> update(@PathVariable Integer resourceId,
                                                 @Valid @RequestBody SpaceRequest request) {
         return ResponseEntity.ok(spaceService.update(resourceId, request));
+    }
+
+    @DeleteMapping("/{resourceId}")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'spaces')")
+    public ResponseEntity<Void> delete(@PathVariable Integer resourceId) {
+        spaceService.delete(resourceId);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -25,6 +26,21 @@ public class Event {
 
     @Column(name = "capacity", nullable = false)
     private Integer capacity;
+
+    @Column(name = "category", length = 50)
+    private String category;
+
+    @Column(name = "description_ar", length = 1000)
+    private String descriptionAr;
+
+    @Column(name = "description_en", length = 1000)
+    private String descriptionEn;
+
+    @Column(name = "image_url", columnDefinition = "NVARCHAR(MAX)")
+    private String imageUrl;
+
+    @Column(name = "price_egp", precision = 10, scale = 2)
+    private BigDecimal priceEgp;
 
     public Event() {
     }
@@ -59,5 +75,45 @@ public class Event {
 
     public void setCapacity(Integer capacity) {
         this.capacity = capacity;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public String getDescriptionAr() {
+        return descriptionAr;
+    }
+
+    public void setDescriptionAr(String descriptionAr) {
+        this.descriptionAr = descriptionAr;
+    }
+
+    public String getDescriptionEn() {
+        return descriptionEn;
+    }
+
+    public void setDescriptionEn(String descriptionEn) {
+        this.descriptionEn = descriptionEn;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public BigDecimal getPriceEgp() {
+        return priceEgp;
+    }
+
+    public void setPriceEgp(BigDecimal priceEgp) {
+        this.priceEgp = priceEgp;
     }
 }

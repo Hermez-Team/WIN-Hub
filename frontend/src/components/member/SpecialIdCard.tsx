@@ -232,9 +232,17 @@ export const SpecialIdCard: React.FC<{ user: UserProfile }> = ({ user }) => {
                 <div className="flex items-center gap-4">
                   <div
                     aria-hidden="true"
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-[#F49A38] shrink-0 bg-gradient-to-br from-[#F49A38]/25 to-[#2D3561] text-[#FEEDDA] flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-lg select-none"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-[#F49A38] shrink-0 overflow-hidden bg-gradient-to-br from-[#F49A38]/25 to-[#2D3561] text-[#FEEDDA] flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-lg select-none"
                   >
-                    {displayName.trim().charAt(0) || 'W'}
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={displayName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      displayName.trim().charAt(0) || 'W'
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold text-[#F49A38] uppercase tracking-wider mb-0.5">

@@ -60,7 +60,18 @@ public class MemberService {
     @Transactional
     public void deleteMyAccount(String email) {
         MemberProfile member = findByEmail(email);
-        memberRepository.delete(member);
+        long ts = System.currentTimeMillis();
+        member.setFullName("Deleted Member");
+        member.setEmail("deleted_" + member.getId() + "_" + ts + "@deleted.winhub.local");
+        member.setPhone(null);
+        member.setUniversityOrJob(null);
+        member.setProfilePhotoUrl(null);
+        member.setBio(null);
+        member.setHobbies(null);
+        member.setSocialLinks(null);
+        member.setPublic(false);
+        member.setQrCodeToken("DELETED-" + member.getId() + "-" + ts);
+        memberRepository.save(member);
     }
 
     @Transactional(readOnly = true)

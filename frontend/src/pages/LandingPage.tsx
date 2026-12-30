@@ -43,14 +43,15 @@ import {
   FAQ_ITEMS,
   GALLERY_PHOTOS,
   BRAND_IMAGES as IMAGES,
-  WHATSAPP_COMMUNITY_URL,
 } from '../config/siteConfig';
 import type {
   CommunityEvent,
   GalleryPhoto,
+  LandingContentConfig,
   SpaceResource,
   SubscriptionPlan,
 } from '../types/models';
+import { adminService } from '../services/adminService';
 import { eventService } from '../services/eventService';
 import { spaceService } from '../services/spaceService';
 import { subscriptionService } from '../services/subscriptionService';
@@ -75,6 +76,7 @@ export const LandingPage: React.FC = () => {
   const [teaserEvents, setTeaserEvents] = useState<CommunityEvent[]>([]);
   const [spaces, setSpaces] = useState<SpaceResource[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [landingContent, setLandingContent] = useState<LandingContentConfig>({});
 
   // Hero 3D mouse-tracking parallax
   const heroRef = useRef<HTMLElement>(null);
@@ -137,6 +139,14 @@ export const LandingPage: React.FC = () => {
       })
       .catch(() => {
         if (active) setTeaserEvents([]);
+      });
+    adminService
+      .getLandingContent()
+      .then((cfg) => {
+        if (active && cfg) setLandingContent(cfg);
+      })
+      .catch(() => {
+        // Use i18n defaults if CMS endpoint not yet seeded
       });
     return () => {
       active = false;
@@ -253,7 +263,7 @@ export const LandingPage: React.FC = () => {
                   transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                   className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#202648] leading-[1.22] tracking-tight"
                 >
-                  {t('landing.heroTitle')}
+                  {(isAr ? landingContent.heroTitleAr : landingContent.heroTitleEn) || t('landing.heroTitle')}
                 </motion.h1>
 
                 <motion.p
@@ -262,7 +272,7 @@ export const LandingPage: React.FC = () => {
                   transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
                   className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-xl"
                 >
-                  {t('landing.heroSubtitle')}
+                  {(isAr ? landingContent.heroSubtitleAr : landingContent.heroSubtitleEn) || t('landing.heroSubtitle')}
                 </motion.p>
 
                 <motion.div
@@ -462,10 +472,32 @@ export const LandingPage: React.FC = () => {
           />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
             {[
-              { value: 20, suffix: '+', label: t('landing.kpi.seats') },
-              { value: 6, suffix: '', label: t('landing.kpi.pods') },
-              { value: 2, suffix: '', label: t('landing.kpi.rooms') },
-              { value: 15, suffix: '', label: t('landing.kpi.hours') },
+              {
+                value: spaces
+                  .filter((s) => s.spaceType === 'SHARED_SEAT')
+                  .reduce((acc, s) => acc + (s.capacity || 0), 0),
+                suffix: '+',
+                label: t('landing.kpi.seats'),
+              },
+              {
+                value: spaces
+                  .filter((s) => s.spaceType === 'PRIVACY_POD')
+                  .reduce((acc, s) => acc + (s.capacity || 0), 0),
+                suffix: '',
+                label: t('landing.kpi.pods'),
+              },
+              {
+                value: spaces
+                  .filter((s) => s.spaceType === 'MEETING_ROOM')
+                  .reduce((acc, s) => acc + (s.capacity || 0), 0),
+                suffix: '',
+                label: t('landing.kpi.rooms'),
+              },
+              {
+                value: landingContent.hoursOpenDaily ?? 15,
+                suffix: '',
+                label: t('landing.kpi.hours'),
+              },
             ].map((stat) => (
               <div key={stat.label} className="space-y-1">
                 <p className="font-num text-3xl sm:text-4xl font-extrabold text-[#F49A38]">
@@ -631,7 +663,7 @@ export const LandingPage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => handleSubscribe(plan.planId, plan.name)}
+                      onClick={() => handleSubscribe(plan.planId as 'BRONZE' | 'SILVER' | 'GOLD', plan.name)}
                       className={`w-full py-3 rounded-xl text-sm font-bold btn-shimmer cursor-pointer ${
                         isPopular
                           ? 'bg-[#F49A38] text-white hover:bg-[#E58A28] cta-shadow'
@@ -681,15 +713,13 @@ export const LandingPage: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href={WHATSAPP_COMMUNITY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to={user ? '/member' : '/auth'}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#16A34A] text-white text-sm font-bold hover:bg-[#15803D] hover:-translate-y-0.5 transition-all"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>{t('landing.joinWhatsapp')}</span>
-                </a>
+                </Link>
                 <Link
                   to="/events"
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-[#E5E7EB] bg-white text-sm font-bold text-[#202648] hover:bg-[#F4F5F9] hover:-translate-y-0.5 transition-all"

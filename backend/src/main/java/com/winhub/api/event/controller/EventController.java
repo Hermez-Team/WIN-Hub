@@ -41,13 +41,13 @@ public class EventController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'events')")
     public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(eventService.create(request));
     }
 
     @PatchMapping("/{eventId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'events')")
     public ResponseEntity<EventResponse> update(
             @PathVariable Integer eventId,
             @Valid @RequestBody EventRequest request) {
@@ -55,7 +55,7 @@ public class EventController {
     }
 
     @DeleteMapping("/{eventId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'events')")
     public ResponseEntity<Void> delete(@PathVariable Integer eventId) {
         eventService.delete(eventId);
         return ResponseEntity.noContent().build();

@@ -19,15 +19,22 @@ export type ProfilePatch = Partial<
     UserProfile,
     | 'fullName'
     | 'fullNameEn'
+    | 'email'
     | 'phone'
     | 'affiliation'
     | 'affiliationEn'
     | 'bio'
     | 'bioEn'
+    | 'avatarUrl'
     | 'hobbies'
     | 'socialLinks'
+    | 'isPublic'
   >
->;
+> & {
+  profilePhotoUrl?: string;
+  currentPassword?: string;
+  newPassword?: string;
+};
 
 export const authService = {
   hasSession(): boolean {
@@ -61,6 +68,13 @@ export const authService = {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
+  },
+
+  async deleteMyAccount(): Promise<void> {
+    await apiRequest<void>('/members/me', {
+      method: 'DELETE',
+    });
+    clearAuthSession();
   },
 
   async logout(): Promise<void> {

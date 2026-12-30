@@ -73,14 +73,16 @@ class MemberServiceTest {
     }
 
     @Test
-    void deleteMyAccountDeletesMember() {
+    void deleteMyAccountAnonymizesMember() {
         MemberProfile member = buildMember();
         when(memberRepository.findByEmailIgnoreCase("kero@example.com"))
                 .thenReturn(Optional.of(member));
 
         memberService.deleteMyAccount("kero@example.com");
 
-        verify(memberRepository).delete(member);
+        verify(memberRepository).save(member);
+        assertEquals("Deleted Member", member.getFullName());
+        assertFalse(member.isPublic());
     }
 
     @Test

@@ -8,6 +8,10 @@ import {
   CalendarCheck,
   Sparkles,
   Package,
+  Building2,
+  CreditCard,
+  Globe,
+  Users,
   Menu,
   X,
   ArrowLeftRight,
@@ -50,17 +54,38 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   }, [location.pathname]);
 
   const isAdmin = user?.role === 'ADMIN';
+  const permissions = user?.staffPermissions ?? ['checkin', 'bookings', 'inventory'];
+  const canAccess = (sectionKey: string) => isAdmin || permissions.includes(sectionKey);
+
   const navItems = [
-    { to: '/admin', label: t('admin.overview'), Icon: LayoutDashboard },
-    { to: '/admin/check-in', label: t('admin.checkIn'), Icon: QrCode },
-    { to: '/admin/bookings', label: t('admin.bookings'), Icon: CalendarCheck },
-    ...(isAdmin ? [{ to: '/admin/events', label: t('admin.events'), Icon: Sparkles }] : []),
-    {
-      to: '/admin/inventory',
-      label: t('admin.inventory'),
-      Icon: Package,
-      badge: lowStockCount > 0 ? lowStockCount : undefined,
-    },
+    ...(canAccess('overview') ? [{ to: '/admin', label: t('admin.overview'), Icon: LayoutDashboard }] : []),
+    ...(canAccess('checkin') ? [{ to: '/admin/check-in', label: t('admin.checkIn'), Icon: QrCode }] : []),
+    ...(canAccess('bookings') ? [{ to: '/admin/bookings', label: t('admin.bookings'), Icon: CalendarCheck }] : []),
+    ...(canAccess('events')
+      ? [{ to: '/admin/events', label: isAr ? 'المجتمع والفعاليات' : 'Community & Events', Icon: Sparkles }]
+      : []),
+    ...(canAccess('spaces')
+      ? [{ to: '/admin/spaces', label: isAr ? 'المساحات والأسعار' : 'Spaces & Pricing', Icon: Building2 }]
+      : []),
+    ...(canAccess('subscriptions')
+      ? [{ to: '/admin/subscriptions', label: isAr ? 'الباقات والاشتراكات' : 'Subscriptions', Icon: CreditCard }]
+      : []),
+    ...(canAccess('landing')
+      ? [{ to: '/admin/cms', label: isAr ? 'الصفحة والواتساب' : 'Landing & WhatsApp', Icon: Globe }]
+      : []),
+    ...(canAccess('inventory')
+      ? [
+          {
+            to: '/admin/inventory',
+            label: t('admin.inventory'),
+            Icon: Package,
+            badge: lowStockCount > 0 ? lowStockCount : undefined,
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [{ to: '/admin/members', label: isAr ? 'الأعضاء والموظفون' : 'Members & Staff', Icon: Users }]
+      : []),
   ];
 
   const displayName = user

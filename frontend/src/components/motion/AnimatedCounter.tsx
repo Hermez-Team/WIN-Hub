@@ -12,14 +12,14 @@ export interface AnimatedCounterProps {
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   value,
-  durationMs = 950,
+  durationMs = 1500,
   prefix = '',
   suffix = '',
   formatFn,
   className = '',
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 'some' });
+  const inView = useInView(ref, { once: true, amount: 0.35 });
   const reducedMotion = useReducedMotion();
   const [display, setDisplay] = useState(0);
   const prevValueRef = useRef(0);
@@ -40,8 +40,8 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     const tick = (now: number) => {
       const elapsed = now - start;
       const progress = Math.min(1, elapsed / durationMs);
-      // easeOutExpo feel
-      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      // Smooth, calm easeOutCubic curve
+      const eased = 1 - Math.pow(1 - progress, 3);
       setDisplay(Math.round(from + (to - from) * eased));
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);

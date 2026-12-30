@@ -57,14 +57,35 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsReportResponse getSnapshot() {
+        return getSnapshot(null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public AnalyticsReportResponse getSnapshot(LocalDate from, LocalDate to, String spaceType) {
+        String normalizedType = (spaceType != null && !spaceType.isBlank() && !"ALL".equalsIgnoreCase(spaceType.trim()))
+                ? SpaceService.normalizeSpaceType(spaceType)
+                : null;
+        Instant fromInstant = from != null ? from.atStartOfDay(HUB_ZONE).toInstant() : null;
+        Instant toInstant = to != null ? to.plusDays(1).atStartOfDay(HUB_ZONE).toInstant() : null;
+
         List<Booking> allBookings = bookingRepository.findAllByOrderByStartTimeDesc();
         List<Booking> activeBookings = allBookings.stream()
                 .filter(b -> !"cancelled".equalsIgnoreCase(b.getStatus()))
+                .filter(b -> fromInstant == null || (b.getStartTime() != null && !b.getStartTime().isBefore(fromInstant)))
+                .filter(b -> toInstant == null || (b.getStartTime() != null && b.getStartTime().isBefore(toInstant)))
+                .filter(b -> normalizedType == null || (b.getSpace() != null
+                        && normalizedType.equals(SpaceService.normalizeSpaceType(b.getSpace().getSpaceType()))))
                 .toList();
         List<Payment> completedPayments = paymentRepository.findAllByOrderByPaidAtDesc().stream()
                 .filter(p -> "completed".equalsIgnoreCase(p.getStatus()) || "paid".equalsIgnoreCase(p.getStatus()))
+                .filter(p -> fromInstant == null || (p.getPaidAt() != null && !p.getPaidAt().isBefore(fromInstant)))
+                .filter(p -> toInstant == null || (p.getPaidAt() != null && p.getPaidAt().isBefore(toInstant)))
+                .filter(p -> normalizedType == null || (p.getBooking() != null && p.getBooking().getSpace() != null
+                        && normalizedType.equals(SpaceService.normalizeSpaceType(p.getBooking().getSpace().getSpaceType()))))
                 .toList();
-        List<Space> spaces = spaceRepository.findAllByOrderByIdAsc();
+        List<Space> spaces = spaceRepository.findAllByOrderByIdAsc().stream()
+                .filter(s -> normalizedType == null || normalizedType.equals(SpaceService.normalizeSpaceType(s.getSpaceType())))
+                .toList();
         List<InventoryItem> items = inventoryItemRepository.findAllByOrderByIdAsc();
         List<Event> events = eventRepository.findAllByOrderByEventDateAsc();
 

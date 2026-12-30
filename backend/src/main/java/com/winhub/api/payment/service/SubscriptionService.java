@@ -4,7 +4,10 @@ import com.winhub.api.auth.dto.UserProfileDto;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.auth.service.AuthService;
+import com.winhub.api.exception.ConflictException;
 import com.winhub.api.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.winhub.api.payment.dto.SubscriptionPlanResponse;
 import com.winhub.api.payment.entity.Payment;
 import com.winhub.api.payment.entity.Subscription;
@@ -55,6 +58,47 @@ public class SubscriptionService {
         return planRepository.findAllByOrderByMonthlyPriceAsc().stream()
                 .map(this::toPlanResponse)
                 .toList();
+    }
+
+    @Transactional
+    public SubscriptionPlanResponse createPlan(String planName, BigDecimal monthlyPrice, Integer includedSeatHours) {
+        String normalized = planName.trim().toUpperCase(Locale.ROOT);
+        if (planRepository.findByPlanNameIgnoreCase(normalized).isPresent()) {
+            throw new ConflictException("common.conflict");
+        }
+        SubscriptionPlan plan = new SubscriptionPlan();
+        plan.setPlanName(normalized);
+        plan.setMonthlyPrice(monthlyPrice);
+        plan.setIncludedSeatHours(includedSeatHours);
+        return toPlanResponse(planRepository.save(plan));
+    }
+
+    @Transactional
+    public SubscriptionPlanResponse updatePlan(Integer planId, String planName, BigDecimal monthlyPrice, Integer includedSeatHours) {
+        SubscriptionPlan plan = planRepository.findById(planId)
+                .orElseThrow(() -> new ResourceNotFoundException("subscription.not_found"));
+        String normalized = planName.trim().toUpperCase(Locale.ROOT);
+        planRepository.findByPlanNameIgnoreCase(normalized)
+                .filter(existing -> !Objects.equals(existing.getId(), planId))
+                .ifPresent(existing -> {
+                    throw new ConflictException("common.conflict");
+                });
+        plan.setPlanName(normalized);
+        plan.setMonthlyPrice(monthlyPrice);
+        plan.setIncludedSeatHours(includedSeatHours);
+        return toPlanResponse(planRepository.save(plan));
+    }
+
+    @Transactional
+    public void deletePlan(Integer planId) {
+        SubscriptionPlan plan = planRepository.findById(planId)
+                .orElseThrow(() -> new ResourceNotFoundException("subscription.not_found"));
+        try {
+            planRepository.delete(plan);
+            planRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException("common.conflict");
+        }
     }
 
     @Transactional
@@ -140,6 +184,7 @@ public class SubscriptionService {
 
         return switch (code) {
             case "SILVER" -> new SubscriptionPlanResponse(
+                    plan.getId(),
                     "SILVER",
                     "Silver",
                     "الأكثر طلباً لطلاب الجامعات والمستقلين",
@@ -152,6 +197,7 @@ public class SubscriptionService {
                     List.of(hours + " shared seat hours / month", "5 bonus Privacy Pod hours", "10% off extra bookings", "WhatsApp community & events access")
             );
             case "GOLD" -> new SubscriptionPlanResponse(
+                    plan.getId(),
                     "GOLD",
                     "Gold",
                     "تجربة غير محدودة للفرق والمحترفين",
@@ -163,7 +209,8 @@ public class SubscriptionService {
                     List.of(hours + " ساعة مقاعد مشتركة شهرياً", "12 ساعة لكبسولات التركيز", "خصم 15% على غرف الاجتماعات", "دخول مجاني لجميع فعاليات المجتمع"),
                     List.of(hours + " shared seat hours / month", "12 bonus Privacy Pod hours", "15% off meeting rooms", "Free entry to all community events")
             );
-            default -> new SubscriptionPlanResponse(
+            case "BRONZE" -> new SubscriptionPlanResponse(
+                    plan.getId(),
                     "BRONZE",
                     "Bronze",
                     "بداية مثالية للمذاكرة الأسبوعية المنتظمة",
@@ -174,6 +221,19 @@ public class SubscriptionService {
                     false,
                     List.of(hours + " ساعة مقاعد مشتركة شهرياً", "بطاقة Special ID رقمية", "خصم 5% على الساعات الإضافية"),
                     List.of(hours + " shared seat hours / month", "Digital Special ID card", "5% off extra hours")
+            );
+            default -> new SubscriptionPlanResponse(
+                    plan.getId(),
+                    code,
+                    plan.getPlanName(),
+                    "باقة مرنة مصممة لاحتياجاتك الشهرية",
+                    "Flexible monthly plan tailored to your study & work routine",
+                    plan.getMonthlyPrice(),
+                    hours,
+                    0,
+                    false,
+                    List.of(hours + " ساعة مقاعد مشتركة شهرياً", "بطاقة Special ID رقمية", "دخول مجتمع WIN Hub"),
+                    List.of(hours + " shared seat hours / month", "Digital Special ID card", "WIN Hub community access")
             );
         };
     }

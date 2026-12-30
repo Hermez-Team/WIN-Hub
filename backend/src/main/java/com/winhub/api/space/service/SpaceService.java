@@ -1,7 +1,9 @@
 package com.winhub.api.space.service;
 
 import com.winhub.api.booking.repository.BookingRepository;
+import com.winhub.api.exception.ConflictException;
 import com.winhub.api.exception.ResourceNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.winhub.api.space.dto.SpaceRequest;
 import com.winhub.api.space.dto.SpaceResponse;
 import com.winhub.api.space.entity.Space;
@@ -72,6 +74,18 @@ public class SpaceService {
         Space saved = spaceRepository.save(space);
         Instant now = Instant.now();
         return toResponse(saved, now, now.plus(1, ChronoUnit.HOURS));
+    }
+
+    @Transactional
+    public void delete(Integer spaceId) {
+        Space space = spaceRepository.findById(spaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("space.not_found"));
+        try {
+            spaceRepository.delete(space);
+            spaceRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException("common.conflict");
+        }
     }
 
     public static String normalizeSpaceType(String raw) {

@@ -20,6 +20,10 @@ import { AdminCheckInPage } from './pages/AdminCheckInPage';
 import { AdminInventoryPage } from './pages/AdminInventoryPage';
 import { AdminBookingsPage } from './pages/AdminBookingsPage';
 import { AdminEventsPage } from './pages/AdminEventsPage';
+import { AdminMembersPage } from './pages/AdminMembersPage';
+import { AdminSpacesPage } from './pages/AdminSpacesPage';
+import { AdminSubscriptionsPage } from './pages/AdminSubscriptionsPage';
+import { AdminCmsPage } from './pages/AdminCmsPage';
 
 const ScrollToTop: React.FC = () => {
   const { pathname, hash } = useLocation();
@@ -97,11 +101,15 @@ const AppRoutes: React.FC = () => {
         <Route path="check-in" element={<AdminCheckInPage />} />
         <Route path="inventory" element={<AdminInventoryPage />} />
         <Route path="bookings" element={<AdminBookingsPage />} />
+        <Route path="events" element={<AdminEventsPage />} />
+        <Route path="spaces" element={<AdminSpacesPage />} />
+        <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+        <Route path="cms" element={<AdminCmsPage />} />
         <Route
-          path="events"
+          path="members"
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
-              <AdminEventsPage />
+              <AdminMembersPage />
             </ProtectedRoute>
           }
         />

@@ -1,13 +1,14 @@
 package com.winhub.api.auth.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
  * Explicit allow-list DTO for {@code PATCH /api/v1/users/{userId}}.
- * Prevents mass assignment of privileged fields (role, email, passwordHash, verification status).
+ * Prevents mass assignment of privileged fields (role, passwordHash, verification status).
  */
 public class UserProfilePatchRequest {
 
@@ -16,6 +17,10 @@ public class UserProfilePatchRequest {
 
     @Size(max = 150)
     private String fullNameEn;
+
+    @Email(message = "{validation.email.invalid}")
+    @Size(max = 150)
+    private String email;
 
     @Pattern(regexp = "^$|^[+]?[0-9]{10,15}$", message = "{validation.phone.invalid}")
     @Size(max = 20)
@@ -32,6 +37,18 @@ public class UserProfilePatchRequest {
 
     @Size(max = 500)
     private String bioEn;
+
+    private String avatarUrl;
+
+    private String profilePhotoUrl;
+
+    private Boolean isPublic;
+
+    @Size(max = 100)
+    private String currentPassword;
+
+    @Size(min = 6, max = 100)
+    private String newPassword;
 
     @Size(max = 20)
     private List<@Size(max = 50) String> hobbies;
@@ -112,5 +129,53 @@ public class UserProfilePatchRequest {
 
     public void setSocialLinks(SocialLinksDto socialLinks) {
         this.socialLinks = socialLinks;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
+    public String getProfilePhotoUrl() {
+        return profilePhotoUrl;
+    }
+
+    public void setProfilePhotoUrl(String profilePhotoUrl) {
+        this.profilePhotoUrl = profilePhotoUrl;
+    }
+
+    public Boolean getIsPublic() {
+        return isPublic;
+    }
+
+    public void setIsPublic(Boolean isPublic) {
+        this.isPublic = isPublic;
+    }
+
+    public String getCurrentPassword() {
+        return currentPassword;
+    }
+
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
+    }
+
+    public String getNewPassword() {
+        return newPassword;
+    }
+
+    public void setNewPassword(String newPassword) {
+        this.newPassword = newPassword;
     }
 }

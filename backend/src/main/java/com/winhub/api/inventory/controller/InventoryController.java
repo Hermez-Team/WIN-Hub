@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
-@PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+@PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'inventory')")
 public class InventoryController {
 
     private final InventoryService inventoryService;

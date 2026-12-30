@@ -13,6 +13,8 @@ import {
   Check,
   CreditCard,
   XCircle,
+  MessageCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { BookingStatusBadge } from '../components/common/StatusBadge';
 import { EmptyState } from '../components/common/EmptyState';
@@ -24,6 +26,7 @@ import type { BookingRecord, SubscriptionPlan, SubscriptionTier } from '../types
 import { bookingService } from '../services/bookingService';
 import { isSafePaymobCheckoutUrl, paymentService } from '../services/paymentService';
 import { subscriptionService } from '../services/subscriptionService';
+import { adminService } from '../services/adminService';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -42,6 +45,7 @@ export const MemberDashboardPage: React.FC = () => {
   const [ratingBooking, setRatingBooking] = useState<BookingRecord | null>(null);
   const [planBusy, setPlanBusy] = useState<SubscriptionTier | null>(null);
   const [paymobEnabled, setPaymobEnabled] = useState(false);
+  const [whatsappLink, setWhatsappLink] = useState<{ url: string; available: boolean } | null>(null);
 
   const loadBookings = async () => {
     if (!user) return;
@@ -74,6 +78,14 @@ export const MemberDashboardPage: React.FC = () => {
       })
       .catch(() => {
         if (active) setPaymobEnabled(false);
+      });
+    adminService
+      .getWhatsappLink()
+      .then((res) => {
+        if (active) setWhatsappLink(res);
+      })
+      .catch(() => {
+        if (active) setWhatsappLink(null);
       });
     return () => {
       active = false;
@@ -195,6 +207,18 @@ export const MemberDashboardPage: React.FC = () => {
             <p className="text-sm text-[#64748B] mt-1">{t('member.overviewSubtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
+            {whatsappLink?.available && whatsappLink.url && (
+              <a
+                href={whatsappLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#16A34A] text-white text-xs sm:text-sm font-bold hover:bg-[#15803D] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>{isAr ? 'مجتمع واتساب للأعضاء' : 'WhatsApp Community'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
             <Link
               to="/member/special-id"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E5E7EB] text-sm font-bold text-[#202648] hover:border-[#F49A38]"
@@ -487,7 +511,7 @@ export const MemberDashboardPage: React.FC = () => {
                   <button
                     type="button"
                     disabled={planBusy !== null}
-                    onClick={() => handleSwitchPlan(plan.planId, plan.name)}
+                    onClick={() => handleSwitchPlan(plan.planId as SubscriptionTier, plan.name)}
                     className={`w-full py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
                       isCurrent
                         ? 'bg-[#F49A38] text-white hover:bg-[#E58A28]'
