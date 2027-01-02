@@ -240,14 +240,15 @@ export const AuthPage: React.FC = () => {
             </motion.div>
           )}
 
+          <div className="min-h-[380px] transition-[min-height] duration-300 ease-out">
           <AnimatePresence mode="wait">
           {tab === 'login' ? (
             <motion.form
               key="login-form"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 8 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               onSubmit={handleLoginSubmit}
               className="space-y-4"
             >
@@ -426,6 +427,7 @@ export const AuthPage: React.FC = () => {
             </motion.form>
           )}
           </AnimatePresence>
+          </div>
 
           <p className="text-center text-xs text-[#64748B] mt-5">
             {tab === 'login' ? t('auth.noAccount') : t('auth.hasAccount')}{' '}

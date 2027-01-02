@@ -57,7 +57,6 @@ public class EventRequest {
     private Boolean freeForGold;
     private Boolean freeForAllMembers;
 
-    @Size(max = 500)
     private String imageUrl;
 
     public EventRequest() {

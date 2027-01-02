@@ -44,7 +44,7 @@ public class BookingController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'bookings')")
     public ResponseEntity<List<BookingResponse>> listAll() {
         return ResponseEntity.ok(bookingService.listAll());
     }
@@ -73,7 +73,7 @@ public class BookingController {
     }
 
     @PostMapping("/check-in")
-    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'checkin')")
     public ResponseEntity<BookingResponse> lookupAndCheckIn(@Valid @RequestBody CheckInRequest request) {
         return ResponseEntity.ok(bookingService.lookupAndCheckIn(request.getQuery()));
     }

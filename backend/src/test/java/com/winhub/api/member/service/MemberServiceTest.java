@@ -101,6 +101,9 @@ class MemberServiceTest {
         user.setPhone("+201001234567");
         user.setUniversityOrJob("Cairo University");
         user.setProfilePhotoUrl("https://cdn.example.com/p.png");
+        user.setBio("CS Student");
+        user.setHobbies("[\"Coding\"]");
+        user.setSocialLinks("{\"github\":\"https://github.com/kero\"}");
         user.setQrCodeToken("WIN-ABC123");
         user.setPublic(true);
         user.setPasswordHash("$2a$10$hash");
@@ -128,6 +131,9 @@ class MemberServiceTest {
         assertNull(user.getPhone());
         assertNull(user.getUniversityOrJob());
         assertNull(user.getProfilePhotoUrl());
+        assertNull(user.getBio());
+        assertNull(user.getHobbies());
+        assertNull(user.getSocialLinks());
         assertFalse(user.isPublic());
         assertTrue(user.getPasswordHash().startsWith("!DELETED!"));
         assertEquals("cancelled", futureBooking.getStatus());

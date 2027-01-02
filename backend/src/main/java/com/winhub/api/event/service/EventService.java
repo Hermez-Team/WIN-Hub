@@ -11,6 +11,7 @@ import com.winhub.api.event.repository.EventRepository;
 import com.winhub.api.exception.BadRequestException;
 import com.winhub.api.exception.ConflictException;
 import com.winhub.api.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -97,6 +98,7 @@ public class EventService {
         event.setTitle(resolvedTitle);
         event.setEventDate(parseEventDate(request.getEventDate()));
         event.setCapacity(capacity);
+        applyCmsFields(event, request);
 
         Event saved = eventRepository.save(event);
         return toResponse(saved);
@@ -124,8 +126,28 @@ public class EventService {
             }
             event.setCapacity(request.getCapacity());
         }
+        applyCmsFields(event, request);
 
         return toResponse(eventRepository.save(event));
+    }
+
+    private void applyCmsFields(Event event, EventRequest request) {
+        if (request.getCategory() != null && !request.getCategory().isBlank()) {
+            event.setCategory(request.getCategory().trim().toLowerCase(Locale.ROOT));
+        }
+        if (request.getDescriptionAr() != null) {
+            event.setDescriptionAr(request.getDescriptionAr().trim());
+        }
+        if (request.getDescriptionEn() != null) {
+            event.setDescriptionEn(request.getDescriptionEn().trim());
+        }
+        if (request.getImageUrl() != null) {
+            String trimmed = request.getImageUrl().trim();
+            event.setImageUrl(trimmed.isEmpty() ? null : trimmed);
+        }
+        if (request.getPriceEgp() != null) {
+            event.setPriceEgp(BigDecimal.valueOf(Math.max(0.0, request.getPriceEgp())));
+        }
     }
 
     @Transactional
@@ -162,16 +184,28 @@ public class EventService {
                 .toList();
 
         String title = event.getTitle();
-        String category = inferCategory(title);
+        String category = event.getCategory() != null && !event.getCategory().isBlank()
+                ? event.getCategory()
+                : inferCategory(title);
         String dateStr = event.getEventDate().atZone(HUB_ZONE).toLocalDate().toString();
+        String descAr = event.getDescriptionAr() != null && !event.getDescriptionAr().isBlank()
+                ? event.getDescriptionAr()
+                : "فعالية مجتمعية في WIN Hub بمدينة السادات للتعلم والتواصل وبناء العلاقات.";
+        String descEn = event.getDescriptionEn() != null && !event.getDescriptionEn().isBlank()
+                ? event.getDescriptionEn()
+                : "Community event hosted at WIN Hub Sadat City for learning and networking.";
+        double price = event.getPriceEgp() != null ? event.getPriceEgp().doubleValue() : 0.0;
+        String imageUrl = event.getImageUrl() != null && !event.getImageUrl().isBlank()
+                ? event.getImageUrl()
+                : "/assets/media/event-react.png";
 
         return new EventResponse(
                 String.valueOf(event.getId()),
                 title,
                 title,
                 category,
-                "فعالية مجتمعية في WIN Hub بمدينة السادات للتعلم والتواصل وبناء العلاقات.",
-                "Community event hosted at WIN Hub Sadat City for learning and networking.",
+                descAr,
+                descEn,
                 "فريق مجتمع WIN Hub",
                 "WIN Hub Community Team",
                 "Community Host",
@@ -181,13 +215,13 @@ public class EventService {
                 "06:00 PM - 08:30 PM",
                 "قاعة WIN Hub الرئيسية — مدينة السادات",
                 "WIN Hub Main Lounge — Sadat City",
-                0.0,
+                price,
                 true,
-                true,
+                price == 0.0,
                 event.getCapacity(),
                 activeRegs.size(),
                 userIds,
-                "/src/assets/images/community-event.jpg"
+                imageUrl
         );
     }
 

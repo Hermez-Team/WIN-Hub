@@ -33,13 +33,13 @@ public class CheckInController {
     }
 
     @PostMapping("/scan")
-    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'checkin')")
     public ResponseEntity<BookingResponse> scan(@Valid @RequestBody CheckInRequest request) {
         return ResponseEntity.ok(bookingService.lookupAndCheckIn(request.getQuery()));
     }
 
     @PostMapping("/checkout/{bookingId}")
-    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'checkin')")
     public ResponseEntity<BookingResponse> checkOut(@PathVariable Integer bookingId) {
         return ResponseEntity.ok(bookingService.checkOut(bookingId));
     }

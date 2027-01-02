@@ -8,6 +8,7 @@ import java.util.List;
  */
 public class SubscriptionPlanResponse {
 
+    private Integer id;
     private String planId;
     private String name;
     private String taglineAr;
@@ -25,6 +26,13 @@ public class SubscriptionPlanResponse {
     public SubscriptionPlanResponse(String planId, String name, String taglineAr, String taglineEn,
                                     BigDecimal monthlyPrice, int includedSeatHours, int podBonusHours,
                                     boolean popular, List<String> perksAr, List<String> perksEn) {
+        this(null, planId, name, taglineAr, taglineEn, monthlyPrice, includedSeatHours, podBonusHours, popular, perksAr, perksEn);
+    }
+
+    public SubscriptionPlanResponse(Integer id, String planId, String name, String taglineAr, String taglineEn,
+                                    BigDecimal monthlyPrice, int includedSeatHours, int podBonusHours,
+                                    boolean popular, List<String> perksAr, List<String> perksEn) {
+        this.id = id;
         this.planId = planId;
         this.name = name;
         this.taglineAr = taglineAr;
@@ -35,6 +43,10 @@ public class SubscriptionPlanResponse {
         this.popular = popular;
         this.perksAr = perksAr;
         this.perksEn = perksEn;
+    }
+
+    public Integer getId() {
+        return id;
     }
 
     public String getPlanId() {

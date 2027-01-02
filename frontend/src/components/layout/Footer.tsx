@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Clock, Phone, MessageCircle } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
-import { WHATSAPP_COMMUNITY_URL } from '../../config/siteConfig';
 
 export const Footer: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -22,15 +21,13 @@ export const Footer: React.FC = () => {
                 ? 'مساحة عمل مشتركة ودراسة ذكية في قلب مدينة السادات — بيئة ملهمة للطلاب والمستقلين والفرق الصغيرة.'
                 : 'A smart coworking and study hub in Sadat City built for students, freelancers, and growing teams.'}
             </p>
-            <a
-              href={WHATSAPP_COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/member"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors"
             >
               <MessageCircle className="w-4 h-4 text-[#F49A38]" />
               <span>{t('landing.joinWhatsapp')}</span>
-            </a>
+            </Link>
           </div>
 
           <div>

@@ -15,6 +15,7 @@ import com.winhub.api.exception.ResourceNotFoundException;
 import com.winhub.api.payment.entity.Subscription;
 import com.winhub.api.payment.repository.SubscriptionRepository;
 import com.winhub.api.security.JwtService;
+import com.winhub.api.security.PermissionService;
 import com.winhub.api.security.Role;
 import com.winhub.api.space.service.SpaceService;
 import java.math.BigDecimal;
@@ -36,6 +37,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class AuthService {
@@ -46,6 +49,7 @@ public class AuthService {
     private static final int MEMBER_CODE_RANDOM_LENGTH = 6;
     private static final String DEFAULT_SUBSCRIPTION_TIER = "BRONZE";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -163,7 +167,119 @@ public class AuthService {
             target.setUniversityOrJob(resolvedAffiliation.isBlank() ? null : resolvedAffiliation);
         }
 
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!normalizedEmail.equalsIgnoreCase(target.getEmail())
+                    && userRepository.existsByEmail(normalizedEmail)) {
+                throw new ConflictException("auth.email.exists");
+            }
+            target.setEmail(normalizedEmail);
+        }
+
+        String resolvedAvatar = request.getAvatarUrl() != null ? request.getAvatarUrl() : request.getProfilePhotoUrl();
+        if (resolvedAvatar != null) {
+            String trimmedAvatar = resolvedAvatar.trim();
+            target.setProfilePhotoUrl(trimmedAvatar.isEmpty() ? null : trimmedAvatar);
+        }
+
+        String resolvedBio = resolveUpdatedText(target.getBio(), request.getBio(), request.getBioEn());
+        if (resolvedBio != null) {
+            target.setBio(resolvedBio.isBlank() ? null : resolvedBio);
+        }
+
+        if (request.getHobbies() != null) {
+            try {
+                target.setHobbies(JSON_MAPPER.writeValueAsString(request.getHobbies()));
+            } catch (Exception ignored) {
+                // Keep existing hobbies on serialization error
+            }
+        }
+
+        if (request.getSocialLinks() != null) {
+            try {
+                target.setSocialLinks(JSON_MAPPER.writeValueAsString(request.getSocialLinks()));
+            } catch (Exception ignored) {
+                // Keep existing social links on serialization error
+            }
+        }
+
+        if (request.getIsPublic() != null) {
+            target.setPublic(request.getIsPublic());
+        }
+
+        if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+            if (!isSelf && actor.getRole() != Role.ADMIN) {
+                throw new AccessDeniedException("Cannot change another user's password");
+            }
+            if (isSelf) {
+                if (request.getCurrentPassword() == null
+                        || !passwordEncoder.matches(request.getCurrentPassword(), target.getPasswordHash())) {
+                    throw new BadRequestException("auth.login.failed");
+                }
+            }
+            target.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        }
+
         User saved = userRepository.save(target);
+        return toUserProfile(saved);
+    }
+
+    @Transactional
+    public UserProfileDto createUserByAdmin(String adminIdentifier,
+                                            String fullName,
+                                            String email,
+                                            String phone,
+                                            String password,
+                                            Role role,
+                                            List<String> staffPermissions) {
+        User actor = findUserByIdentifier(adminIdentifier);
+        if (actor.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Admin role required");
+        }
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String normalizedPhone = phone != null && !phone.isBlank() ? phone.trim() : null;
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new ConflictException("auth.email.exists");
+        }
+        if (normalizedPhone != null && userRepository.existsByPhone(normalizedPhone)) {
+            throw new ConflictException("auth.phone.exists");
+        }
+
+        Role assignedRole = role != null ? role : Role.STAFF;
+        User user = new User();
+        user.setFullName(fullName.trim());
+        user.setEmail(normalizedEmail);
+        user.setPhone(normalizedPhone);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setRole(assignedRole);
+        user.setQrCodeToken(generateUniqueQrCodeToken());
+        user.setLanguage("ar");
+        user.setPublic(false);
+        if (assignedRole == Role.STAFF) {
+            user.setStaffPermissions(PermissionService.serializePermissions(
+                    staffPermissions != null ? staffPermissions : PermissionService.DEFAULT_STAFF_SECTIONS));
+        }
+
+        User saved = userRepository.save(user);
+        log.info("AUDIT admin user creation: adminId={} created userId={} role={}",
+                actor.getId(), saved.getId(), assignedRole);
+        return toUserProfile(saved);
+    }
+
+    @Transactional
+    public UserProfileDto updateStaffPermissions(String adminIdentifier,
+                                                   Integer targetUserId,
+                                                   List<String> permissions) {
+        User actor = findUserByIdentifier(adminIdentifier);
+        if (actor.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Admin role required");
+        }
+        User target = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("common.not_found"));
+        target.setStaffPermissions(PermissionService.serializePermissions(permissions));
+        User saved = userRepository.save(target);
+        log.info("AUDIT permissions update: adminId={} updated userId={} permissions={}",
+                actor.getId(), saved.getId(), saved.getStaffPermissions());
         return toUserProfile(saved);
     }
 
@@ -240,7 +356,11 @@ public class AuthService {
             }
         }
 
-        return new UserProfileDto(
+        String bioText = user.getBio() != null ? user.getBio() : "";
+        List<String> hobbiesList = parseHobbies(user.getHobbies());
+        SocialLinksDto socialLinksDto = parseSocialLinks(user.getSocialLinks());
+
+        UserProfileDto dto = new UserProfileDto(
                 user.getId() != null ? String.valueOf(user.getId()) : "",
                 user.getQrCodeToken(),
                 fullName,
@@ -250,16 +370,43 @@ public class AuthService {
                 user.getRole() != null ? user.getRole() : Role.MEMBER,
                 affiliation,
                 affiliation,
-                "",
-                "",
+                bioText,
+                bioText,
                 user.getProfilePhotoUrl(),
-                List.of(),
-                new SocialLinksDto(),
+                hobbiesList,
+                socialLinksDto,
                 tier,
                 totalHours,
                 remainingHours,
                 validUntil
         );
+        dto.setPublic(user.isPublic());
+        dto.setStaffPermissions(PermissionService.resolvePermissions(user));
+        return dto;
+    }
+
+    private List<String> parseHobbies(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        try {
+            List<String> parsed = JSON_MAPPER.readValue(raw, new TypeReference<List<String>>() {});
+            return parsed != null ? parsed : List.of();
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private SocialLinksDto parseSocialLinks(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new SocialLinksDto();
+        }
+        try {
+            SocialLinksDto parsed = JSON_MAPPER.readValue(raw, SocialLinksDto.class);
+            return parsed != null ? parsed : new SocialLinksDto();
+        } catch (Exception ex) {
+            return new SocialLinksDto();
+        }
     }
 
     private int computeRemainingSeatHours(Integer userId, Subscription sub, int totalIncluded) {

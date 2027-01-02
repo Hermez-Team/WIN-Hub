@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Calendar, Users } from 'lucide-react';
+import { Plus, Edit3, Trash2, Calendar, Users, Upload, Check, X } from 'lucide-react';
 import { Modal } from '../components/common/Modal';
 import { SmartImage } from '../components/common/SmartImage';
 import type { CommunityEvent, EventCategory } from '../types/models';
 import { eventService } from '../services/eventService';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
+import { cropAndCompressImage } from '../utils/imageUtils';
 import { useToast } from '../context/ToastContext';
 
 interface EventFormState {
@@ -24,6 +25,9 @@ interface EventFormState {
   locationEn: string;
   priceEgp: number;
   capacity: number;
+  imageUrl: string;
+  highlightsAr: string[];
+  highlightsEn: string[];
 }
 
 const DEFAULT_FORM: EventFormState = {
@@ -42,6 +46,9 @@ const DEFAULT_FORM: EventFormState = {
   locationEn: 'Training Room 1',
   priceEgp: 0,
   capacity: 30,
+  imageUrl: '',
+  highlightsAr: [],
+  highlightsEn: [],
 };
 
 export const AdminEventsPage: React.FC = () => {
@@ -53,6 +60,42 @@ export const AdminEventsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CommunityEvent | null>(null);
   const [form, setForm] = useState<EventFormState>(DEFAULT_FORM);
+  const [newHighlightAr, setNewHighlightAr] = useState('');
+  const [newHighlightEn, setNewHighlightEn] = useState('');
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleAddHighlight = () => {
+    const ar = newHighlightAr.trim();
+    const en = newHighlightEn.trim();
+    if (!ar && !en) return;
+    setForm((prev) => ({
+      ...prev,
+      highlightsAr: [...prev.highlightsAr, ar || en],
+      highlightsEn: [...prev.highlightsEn, en || ar],
+    }));
+    setNewHighlightAr('');
+    setNewHighlightEn('');
+  };
+
+  const handleRemoveHighlight = (idx: number) => {
+    setForm((prev) => ({
+      ...prev,
+      highlightsAr: prev.highlightsAr.filter((_, i) => i !== idx),
+      highlightsEn: prev.highlightsEn.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleEventImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const cropped = await cropAndCompressImage(file, { width: 800, height: 450, quality: 0.85 });
+      setForm((prev) => ({ ...prev, imageUrl: cropped }));
+    } catch {
+      showToast(isAr ? 'تعذر معالجة الصورة المختارة' : 'Could not process selected image', 'error');
+    }
+  };
 
   const loadEvents = async () => {
     try {
@@ -70,6 +113,8 @@ export const AdminEventsPage: React.FC = () => {
   const openCreate = () => {
     setEditingEvent(null);
     setForm(DEFAULT_FORM);
+    setNewHighlightAr('');
+    setNewHighlightEn('');
     setModalOpen(true);
   };
 
@@ -91,7 +136,12 @@ export const AdminEventsPage: React.FC = () => {
       locationEn: evt.locationEn,
       priceEgp: evt.priceEgp,
       capacity: evt.capacity,
+      imageUrl: evt.imageUrl || '',
+      highlightsAr: [...(evt.highlightsAr ?? [])],
+      highlightsEn: [...(evt.highlightsEn ?? [])],
     });
+    setNewHighlightAr('');
+    setNewHighlightEn('');
     setModalOpen(true);
   };
 
@@ -345,6 +395,96 @@ export const AdminEventsPage: React.FC = () => {
               }
               className="w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-sm"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#1A1E36] mb-1.5">
+              {isAr ? 'صورة الفعالية (قص تلقائي 16:9)' : 'Event Cover Image (Auto-fit 16:9)'}
+            </label>
+            <div className="flex items-center gap-3">
+              {form.imageUrl && (
+                <img
+                  src={form.imageUrl}
+                  alt="Preview"
+                  className="w-28 h-16 rounded-xl object-cover border border-[#E5E7EB] shrink-0"
+                />
+              )}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleEventImageUpload(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#202648] hover:border-[#F49A38] cursor-pointer"
+              >
+                <Upload className="w-4 h-4 text-[#F49A38]" />
+                <span>{isAr ? 'رفع صورة من الجهاز' : 'Upload from device'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Event Highlights / Checkmark Details */}
+          <div className="p-3.5 rounded-xl bg-[#F8F9FC] border border-[#E5E7EB] space-y-3">
+            <label className="block text-xs font-extrabold text-[#202648]">
+              {isAr ? 'تفاصيل ومميزات الفعالية (علامة الصح ✓)' : 'Event Highlights & Details (Checkmarks ✓)'}
+            </label>
+
+            {form.highlightsAr.length > 0 && (
+              <div className="space-y-1.5">
+                {form.highlightsAr.map((itemAr, idx) => (
+                  <div
+                    key={`evt-hl-${idx}`}
+                    className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Check className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                      <span className="font-bold text-[#1A1E36] truncate">{itemAr}</span>
+                      <span className="text-[#94A3B8]">/</span>
+                      <span className="text-[#64748B] truncate" dir="ltr">
+                        {form.highlightsEn[idx] || itemAr}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveHighlight(idx)}
+                      className="text-[#DC2626] hover:bg-[#FEE2E2] p-1 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                type="text"
+                value={newHighlightAr}
+                onChange={(e) => setNewHighlightAr(e.target.value)}
+                placeholder={isAr ? 'تفصيل (عربي) مثال: شهادة حضور' : 'Detail (Arabic)'}
+                className="sm:col-span-5 px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs bg-white"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={newHighlightEn}
+                onChange={(e) => setNewHighlightEn(e.target.value)}
+                placeholder="Detail (English) e.g. Certificate included"
+                className="sm:col-span-5 px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs bg-white"
+              />
+              <button
+                type="button"
+                onClick={handleAddHighlight}
+                className="sm:col-span-2 inline-flex items-center justify-center gap-1 py-2 rounded-lg bg-[#202648] text-white text-xs font-bold hover:bg-[#2d3561]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isAr ? 'إضافة' : 'Add'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex gap-3 pt-2">

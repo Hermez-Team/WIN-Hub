@@ -64,6 +64,8 @@ export interface UserProfile {
   includedSeatHoursTotal: number;
   includedSeatHoursRemaining: number;
   subscriptionValidUntil: string;
+  isPublic?: boolean;
+  staffPermissions?: string[];
 }
 
 export interface SpaceResource {
@@ -84,7 +86,8 @@ export interface SpaceResource {
 }
 
 export interface SubscriptionPlan {
-  planId: SubscriptionTier;
+  id?: number;
+  planId: SubscriptionTier | string;
   name: string;
   taglineAr: string;
   taglineEn: string;
@@ -94,6 +97,24 @@ export interface SubscriptionPlan {
   popular?: boolean;
   perksAr: string[];
   perksEn: string[];
+}
+
+export interface LandingContentConfig {
+  heroKickerAr?: string;
+  heroKickerEn?: string;
+  heroTitleAr?: string;
+  heroTitleEn?: string;
+  heroSubtitleAr?: string;
+  heroSubtitleEn?: string;
+  aboutTitleAr?: string;
+  aboutTitleEn?: string;
+  aboutBodyAr?: string;
+  aboutBodyEn?: string;
+  hoursOpenDaily?: number;
+  contactPhone?: string;
+  contactEmail?: string;
+  addressAr?: string;
+  addressEn?: string;
 }
 
 export interface BookingRecord {
@@ -151,6 +172,8 @@ export interface CommunityEvent {
   registeredCount: number;
   registeredUserIds: string[];
   imageUrl: string;
+  highlightsAr?: string[];
+  highlightsEn?: string[];
 }
 
 export interface InventoryItem {

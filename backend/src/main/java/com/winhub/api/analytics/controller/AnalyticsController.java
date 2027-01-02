@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'overview')")
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;

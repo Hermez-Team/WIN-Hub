@@ -113,6 +113,9 @@ public class MemberService {
         user.setPhone(null);
         user.setUniversityOrJob(null);
         user.setProfilePhotoUrl(null);
+        user.setBio(null);
+        user.setHobbies(null);
+        user.setSocialLinks(null);
         user.setPublic(false);
         user.setQrCodeToken("DEL-" + token.substring(0, 12));
         user.setPasswordHash("!DELETED!" + token);

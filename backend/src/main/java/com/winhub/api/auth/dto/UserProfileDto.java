@@ -26,6 +26,8 @@ public class UserProfileDto {
     private int includedSeatHoursTotal;
     private int includedSeatHoursRemaining;
     private String subscriptionValidUntil;
+    private boolean isPublic;
+    private List<String> staffPermissions;
 
     public UserProfileDto() {
     }
@@ -198,5 +200,21 @@ public class UserProfileDto {
 
     public void setSubscriptionValidUntil(String subscriptionValidUntil) {
         this.subscriptionValidUntil = subscriptionValidUntil;
+    }
+
+    public boolean isPublic() {
+        return isPublic;
+    }
+
+    public void setPublic(boolean isPublic) {
+        this.isPublic = isPublic;
+    }
+
+    public List<String> getStaffPermissions() {
+        return staffPermissions;
+    }
+
+    public void setStaffPermissions(List<String> staffPermissions) {
+        this.staffPermissions = staffPermissions;
     }
 }

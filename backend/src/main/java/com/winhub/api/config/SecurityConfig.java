@@ -76,23 +76,22 @@ public class SecurityConfig {
                                                                 "/api/v1/events/**",
                                                                 "/api/v1/subscriptions/plans",
                                                                 "/api/v1/bookings/availability",
-                                                                "/api/v1/payments/paymob/config")
+                                                                "/api/v1/payments/paymob/config",
+                                                                "/api/v1/landing/content")
                                                 .permitAll()
                                                 // Paymob server-to-server webhook is strictly authenticated via HMAC-SHA512
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/payments/paymob/webhook").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/inquiries").permitAll()
+                                                .requestMatchers("/api/v1/admin/users/**")
+                                                .hasRole("ADMIN")
                                                 .requestMatchers("/api/v1/admin/**", "/api/v1/analytics/**")
-                                                .hasRole("ADMIN")
-                                                .requestMatchers(HttpMethod.POST, "/api/v1/spaces", "/api/v1/events")
-                                                .hasRole("ADMIN")
-                                                .requestMatchers(
-                                                                HttpMethod.PATCH,
-                                                                "/api/v1/spaces/**",
-                                                                "/api/v1/events/**",
-                                                                "/api/v1/subscriptions/plans/**")
-                                                .hasRole("ADMIN")
-                                                .requestMatchers(HttpMethod.DELETE, "/api/v1/events/**")
-                                                .hasRole("ADMIN")
+                                                .hasAnyRole("STAFF", "ADMIN")
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/spaces", "/api/v1/events", "/api/v1/subscriptions/plans")
+                                                .hasAnyRole("STAFF", "ADMIN")
+                                                .requestMatchers(HttpMethod.PATCH, "/api/v1/spaces/**", "/api/v1/events/**", "/api/v1/subscriptions/plans/**")
+                                                .hasAnyRole("STAFF", "ADMIN")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/v1/spaces/**", "/api/v1/events/**", "/api/v1/subscriptions/plans/**")
+                                                .hasAnyRole("STAFF", "ADMIN")
                                                 .requestMatchers("/api/v1/staff/**", "/api/v1/inventory/**")
                                                 .hasAnyRole("STAFF", "ADMIN")
                                                 .requestMatchers(HttpMethod.GET, "/api/v1/bookings")

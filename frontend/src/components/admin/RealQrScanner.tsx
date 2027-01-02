@@ -47,6 +47,25 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
     onScanRef.current = onScan;
   }, [onScan]);
 
+  const cleanupVideoTracks = () => {
+    if (typeof document === 'undefined') return;
+    const container = document.getElementById(readerId);
+    const videos = container?.querySelectorAll('video') ?? [];
+    videos.forEach((video) => {
+      const stream = video.srcObject as MediaStream | null;
+      if (stream && typeof stream.getTracks === 'function') {
+        stream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch {
+            // ignore
+          }
+        });
+      }
+      video.srcObject = null;
+    });
+  };
+
   const stopCamera = async () => {
     const instance = scannerRef.current;
     scannerRef.current = null;
@@ -64,6 +83,7 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
         // Ignore clear errors if DOM already unmounted
       }
     }
+    cleanupVideoTracks();
     if (mountedRef.current) {
       setIsScanning(false);
     }
@@ -117,10 +137,47 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
       : 'Could not start the camera. Check permissions or upload a QR image instead.';
   };
 
+  const ensureVideoPlayback = async () => {
+    if (typeof document === 'undefined') return;
+    const container = document.getElementById(readerId);
+    const video = container?.querySelector('video');
+    if (!video) return;
+
+    video.setAttribute('playsinline', 'true');
+    video.setAttribute('webkit-playsinline', 'true');
+    video.muted = true;
+    video.autoplay = true;
+
+    if (video.readyState < 1) {
+      await new Promise<void>((resolve) => {
+        const onMeta = () => {
+          video.removeEventListener('loadedmetadata', onMeta);
+          resolve();
+        };
+        video.addEventListener('loadedmetadata', onMeta, { once: true });
+        setTimeout(resolve, 1200);
+      });
+    }
+
+    if (video.paused) {
+      try {
+        await video.play();
+      } catch {
+        // Ignore autoplay race if browser already started playback
+      }
+    }
+  };
+
   const startCamera = async (targetFacing: FacingMode = facingMode, cameraIdOverride?: string) => {
     setCameraError(null);
 
-    if (typeof window !== 'undefined' && !window.isSecureContext) {
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname === '[::1]');
+
+    if (typeof window !== 'undefined' && !window.isSecureContext && !isLocalhost) {
       setCameraError(t('admin.cameraInsecure'));
       return;
     }
@@ -134,42 +191,70 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
 
     try {
       let resolvedCameraId = cameraIdOverride;
+      let discoveredIds: string[] = [];
       if (!resolvedCameraId) {
         try {
           const devices = await Html5Qrcode.getCameras();
           if (mountedRef.current && devices.length > 0) {
-            setCameraIds(devices.map((d) => d.id));
+            discoveredIds = devices.map((d) => d.id);
+            setCameraIds(discoveredIds);
           }
         } catch {
           // Fall back to facingMode constraint
         }
       }
 
-      const instance = new Html5Qrcode(readerId, { verbose: false });
-      scannerRef.current = instance;
+      const scanConfig = {
+        fps: 10,
+        qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
+          const minEdge = Math.max(200, Math.min(viewfinderWidth || 320, viewfinderHeight || 240));
+          const size = Math.max(150, Math.min(240, Math.floor(minEdge * 0.65)));
+          return { width: size, height: size };
+        },
+      };
 
-      const cameraConfig: string | MediaTrackConstraints = resolvedCameraId
-        ? resolvedCameraId
-        : { facingMode: targetFacing };
+      const candidateConfigs: Array<string | MediaTrackConstraints> = resolvedCameraId
+        ? [resolvedCameraId]
+        : [
+            { facingMode: { ideal: targetFacing } },
+            ...(discoveredIds.length > 0 ? [discoveredIds[0]] : []),
+            { facingMode: targetFacing === 'environment' ? 'user' : 'environment' },
+          ];
 
-      await instance.start(
-        cameraConfig,
-        {
-          fps: 10,
-          qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
-            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-            const size = Math.max(160, Math.min(240, Math.floor(minEdge * 0.65)));
-            return { width: size, height: size };
-          },
-          aspectRatio: 16 / 9,
-        },
-        (decodedText) => {
-          handleDecoded(decodedText);
-        },
-        () => {
-          // Ignore per-frame "QR code not found" ticks
-        },
-      );
+      let started = false;
+      let lastErr: unknown = null;
+
+      for (const candidate of candidateConfigs) {
+        const instance = new Html5Qrcode(readerId, { verbose: false });
+        scannerRef.current = instance;
+        try {
+          await instance.start(
+            candidate,
+            scanConfig,
+            (decodedText) => {
+              handleDecoded(decodedText);
+            },
+            () => {
+              // Ignore per-frame "QR code not found" ticks
+            },
+          );
+          await ensureVideoPlayback();
+          started = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          await stopCamera();
+          // If permission was explicitly denied, do not retry other cameras
+          const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err ?? '');
+          if (/NotAllowedError|Permission|denied/i.test(raw)) {
+            throw err;
+          }
+        }
+      }
+
+      if (!started) {
+        throw lastErr ?? new Error('NotFoundError');
+      }
 
       if (mountedRef.current) {
         setIsScanning(true);
@@ -239,17 +324,17 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
       {/* Hidden dedicated container for decoding uploaded QR images without interrupting live camera */}
       <div id={fileReaderId} className="hidden" aria-hidden="true" />
 
-      {/* Live Viewfinder Stage */}
+      {/* Live Viewfinder Stage — always keeps real layout dimensions so video element never mounts in display:none */}
       <div className="relative rounded-2xl bg-[#141830] aspect-[16/9] overflow-hidden flex items-center justify-center">
         <div
           id={readerId}
-          className={`w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover [&_#qr-shaded-region]:border-[#141830]/60! ${
-            isScanning ? 'block' : 'hidden'
+          className={`absolute inset-0 w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover [&_#qr-shaded-region]:border-[#141830]/60! transition-opacity duration-200 ${
+            isScanning || starting ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />
 
         {!isScanning && (
-          <div className="flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center space-y-3">
             <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-2xl border-2 border-white/20 flex items-center justify-center">
               {starting ? (
                 <Loader2 className="w-12 h-12 text-[#F49A38] animate-spin" />
@@ -270,7 +355,7 @@ export const RealQrScanner: React.FC<RealQrScannerProps> = ({
         {isScanning && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
           >
             <div className="relative w-44 h-44 sm:w-52 sm:h-52">
               <div className="absolute top-2 inset-x-2 h-0.5 bg-[#F49A38] shadow-[0_0_12px_#F49A38] animate-scan-laser" />

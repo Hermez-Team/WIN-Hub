@@ -36,6 +36,9 @@ export const AdminDashboardPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [range, setRange] = useState<'today' | 'month'>('month');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [spaceTypeFilter, setSpaceTypeFilter] = useState('ALL');
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [analytics, setAnalytics] = useState<AdminAnalyticsSnapshot | null>(null);
 
@@ -43,7 +46,11 @@ export const AdminDashboardPage: React.FC = () => {
     try {
       const [bks, snap] = await Promise.all([
         bookingService.listAll(),
-        adminService.getAnalyticsSnapshot(),
+        adminService.getAnalyticsSnapshot({
+          from: fromDate || undefined,
+          to: toDate || undefined,
+          spaceType: spaceTypeFilter,
+        }),
       ]);
       setBookings(bks);
       setAnalytics(snap);
@@ -54,8 +61,8 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void loadData();
+  }, [fromDate, toDate, spaceTypeFilter]);
 
   const handleQuickCheckIn = async (bookingId: string) => {
     try {
@@ -133,6 +140,62 @@ export const AdminDashboardPage: React.FC = () => {
               <span>{t('admin.checkIn')}</span>
             </Link>
           </div>
+        </div>
+
+        {/* FR-603 Analytics Query Filters */}
+        <div className="bg-white rounded-2xl border border-[#E5E7EB] p-4 flex flex-wrap items-end gap-3 card-shadow">
+          <div>
+            <label className="block text-[11px] font-bold text-[#64748B] mb-1">
+              {isAr ? 'من تاريخ' : 'From'}
+            </label>
+            <input
+              type="date"
+              dir="ltr"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs font-num"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-[#64748B] mb-1">
+              {isAr ? 'إلى تاريخ' : 'To'}
+            </label>
+            <input
+              type="date"
+              dir="ltr"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-[#E5E7EB] text-xs font-num"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-[#64748B] mb-1">
+              {isAr ? 'نوع المساحة' : 'Space Type'}
+            </label>
+            <select
+              value={spaceTypeFilter}
+              onChange={(e) => setSpaceTypeFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold"
+            >
+              <option value="ALL">{isAr ? 'كل المساحات' : 'All Spaces'}</option>
+              <option value="SHARED_SEAT">{isAr ? 'المقاعد المشتركة' : 'Shared Seats'}</option>
+              <option value="PRIVACY_POD">{isAr ? 'كبسولات التركيز' : 'Privacy Pods'}</option>
+              <option value="MEETING_ROOM">{isAr ? 'غرف الاجتماعات' : 'Meeting Rooms'}</option>
+            </select>
+          </div>
+          {(fromDate || toDate || spaceTypeFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate('');
+                setToDate('');
+                setSpaceTypeFilter('ALL');
+              }}
+              className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#64748B] hover:text-[#1A1E36]"
+            >
+              {isAr ? 'إعادة ضبط' : 'Reset'}
+            </button>
+          )}
         </div>
 
         {/* 4 KPI Cards */}

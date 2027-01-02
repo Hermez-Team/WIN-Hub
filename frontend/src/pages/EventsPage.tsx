@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -20,7 +20,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { Modal } from '../components/common/Modal';
 import { EventModal } from '../components/events/EventModal';
 import { StaggerGrid, StaggerItem } from '../components/motion/RevealOnScroll';
-import { FAQ_ITEMS, WHATSAPP_COMMUNITY_URL } from '../config/siteConfig';
+import { FAQ_ITEMS } from '../config/siteConfig';
 import type { CommunityEvent, EventCategory } from '../types/models';
 import { eventService } from '../services/eventService';
 import { contactService } from '../services/contactService';
@@ -169,15 +169,13 @@ export const EventsPage: React.FC = () => {
                     <p className="text-xs text-white/75">{t('events.membersCount')}</p>
                   </div>
                 </div>
-                <a
-                  href={WHATSAPP_COMMUNITY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to={user ? '/member' : '/auth'}
                   className="btn-shimmer w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>{t('events.whatsappCta')}</span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>

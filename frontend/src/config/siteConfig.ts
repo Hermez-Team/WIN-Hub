@@ -1,4 +1,4 @@
-﻿import type { FaqEntry, GalleryPhoto } from '../types/models';
+import type { FaqEntry, GalleryPhoto } from '../types/models';
 
 /**
  * Static brand assets and editorial content for WIN Hub.
@@ -24,90 +24,88 @@ export const BRAND_IMAGES = {
   eventGames: '/assets/media/event-games.png',
 };
 
-export const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/WinHubSadatCityCommunity';
-
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
   {
     photoId: 'gal-1',
     category: 'shared',
-    titleAr: 'Ù…Ù†Ø·Ù‚Ø© Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ù…Ø´ØªØ±ÙƒØ© Ø§Ù„Ù…Ø¶ÙŠØ¦Ø©',
+    titleAr: 'منطقة المذاكرة المشتركة المضيئة',
     titleEn: 'Bright Shared Study Zone',
     imageUrl: BRAND_IMAGES.galleryShared,
   },
   {
     photoId: 'gal-2',
     category: 'pods',
-    titleAr: 'ÙƒØ¨Ø§Ø¦Ù† Ø§Ù„Ø¹Ø²Ù„ Ø§Ù„ØµÙˆØªÙŠ Ø§Ù„ÙØ±Ø¯ÙŠØ©',
+    titleAr: 'كبائن العزل الصوتي الفردية',
     titleEn: 'Acoustic Solo Privacy Pods',
     imageUrl: BRAND_IMAGES.galleryPod,
   },
   {
     photoId: 'gal-3',
     category: 'meetings',
-    titleAr: 'Ù‚Ø§Ø¹Ø© Ø§Ù„Ø§Ø¬ØªÙ…Ø§Ø¹Ø§Øª ÙˆØ§Ù„Ø¹Ø±ÙˆØ¶ Ø§Ù„ØªÙ‚Ø¯ÙŠÙ…ÙŠØ©',
+    titleAr: 'قاعة الاجتماعات والعروض التقديمية',
     titleEn: 'Meeting & Presentation Room',
     imageUrl: BRAND_IMAGES.galleryMeeting,
   },
   {
     photoId: 'gal-4',
     category: 'cafe',
-    titleAr: 'Ø±ÙƒÙ† Ø§Ù„Ù‚Ù‡ÙˆØ© ÙˆØ§Ù„ÙƒØ§Ù†ØªÙŠÙ†',
+    titleAr: 'ركن القهوة والكانتين',
     titleEn: 'WIN Hub Coffee Bar & Canteen',
     imageUrl: BRAND_IMAGES.cafe,
   },
   {
     photoId: 'gal-5',
     category: 'shared',
-    titleAr: 'Ù…ÙƒØªØ¨ Ø§Ù„Ø§Ø³ØªÙ‚Ø¨Ø§Ù„ ÙˆØ§Ù„Ø¯Ø®ÙˆÙ„ Ø§Ù„Ø°ÙƒÙŠ QR',
+    titleAr: 'مكتب الاستقبال والدخول الذكي QR',
     titleEn: 'Smart Reception & QR Entry',
     imageUrl: BRAND_IMAGES.receptionQr,
   },
   {
     photoId: 'gal-6',
     category: 'shared',
-    titleAr: 'Ø§Ù„Ù…ÙƒØªØ¨Ø© ÙˆÙ…Ù†Ø·Ù‚Ø© Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ù‡Ø§Ø¯Ø¦Ø©',
+    titleAr: 'المكتبة ومنطقة المذاكرة الهادئة',
     titleEn: 'Quiet Library & Study Zone',
     imageUrl: BRAND_IMAGES.quietLibrary,
   },
   {
     photoId: 'gal-7',
     category: 'pods',
-    titleAr: 'Ù…Ø­Ø·Ø© Ø§Ù„ØªØ±ÙƒÙŠØ² Ø§Ù„Ù…Ø²Ø¯ÙˆØ¬Ø© Ù„Ù„Ù…Ø·ÙˆØ±ÙŠÙ†',
+    titleAr: 'محطة التركيز المزدوجة للمطورين',
     titleEn: 'Dual-Monitor Focus Booth',
     imageUrl: BRAND_IMAGES.dualFocusBooth,
   },
   {
     photoId: 'gal-8',
     category: 'meetings',
-    titleAr: 'ØºØ±ÙØ© Ø§Ù„Ø¹ØµÙ Ø§Ù„Ø°Ù‡Ù†ÙŠ ÙˆÙ…Ø´Ø§Ø±ÙŠØ¹ Ø§Ù„ØªØ®Ø±Ø¬',
+    titleAr: 'غرفة العصف الذهني ومشاريع التخرج',
     titleEn: 'Brainstorming & Project Room',
     imageUrl: BRAND_IMAGES.brainstormRoom,
   },
   {
     photoId: 'gal-9',
     category: 'pods',
-    titleAr: 'Ø§Ù„Ø®Ø²Ø§Ø¦Ù† Ø§Ù„Ø´Ø®ØµÙŠØ© Ù„Ù„Ø£Ø¹Ø¶Ø§Ø¡ (Lockers)',
+    titleAr: 'الخزائن الشخصية للأعضاء (Lockers)',
     titleEn: 'Member Smart Lockers',
     imageUrl: BRAND_IMAGES.personalLockers,
   },
   {
     photoId: 'gal-10',
     category: 'meetings',
-    titleAr: 'Ù‚Ø§Ø¹Ø© Ø§Ù„ÙˆØ±Ø´ ÙˆØ§Ù„ØªØ¯Ø±ÙŠØ¨ Ø§Ù„ØªÙ‚Ù†ÙŠ',
+    titleAr: 'قاعة الورش والتدريب التقني',
     titleEn: 'Tech Workshop & Training Hall',
     imageUrl: BRAND_IMAGES.eventReact,
   },
   {
     photoId: 'gal-11',
     category: 'cafe',
-    titleAr: 'Ø§Ù„Ø´Ø±ÙØ© ÙˆØ§Ø³ØªØ±Ø§Ø­Ø© Ø§Ù„Ù‚Ù‡ÙˆØ© Ø§Ù„Ù…Ø´Ù…Ø³Ø©',
+    titleAr: 'الشرفة واستراحة القهوة المشمسة',
     titleEn: 'Sunny Terrace & Coffee Lounge',
     imageUrl: BRAND_IMAGES.outdoorTerrace,
   },
   {
     photoId: 'gal-12',
     category: 'cafe',
-    titleAr: 'Ù„Ø§ÙˆÙ†Ø¬ Ø§Ù„Ø£Ù„Ø¹Ø§Ø¨ ÙˆØ§Ù„ØªØ¹Ø§Ø±Ù Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠ',
+    titleAr: 'لاونج الألعاب والتعارف المجتمعي',
     titleEn: 'Community & Board Games Lounge',
     imageUrl: BRAND_IMAGES.eventGames,
   },
@@ -116,39 +114,38 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
 export const FAQ_ITEMS: FaqEntry[] = [
   {
     id: 'faq-1',
-    questionAr: 'Ù‡Ù„ Ø§Ù„ÙØ¹Ø§Ù„ÙŠØ§Øª Ù…ØªØ§Ø­Ø© Ù„ØºÙŠØ± Ø§Ù„Ù…Ø´ØªØ±ÙƒÙŠÙ† ÙÙŠ Ø§Ù„Ø¨Ø§Ù‚Ø§Øª Ø§Ù„Ø´Ù‡Ø±ÙŠØ©ØŸ',
+    questionAr: 'هل الفعاليات متاحة لغير المشتركين في الباقات الشهرية؟',
     questionEn: 'Are events open to non-subscribers?',
     answerAr:
-      'Ù†Ø¹Ù…ØŒ Ù…Ø¹Ø¸Ù… ÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„ÙØ¹Ø§Ù„ÙŠØ§Øª Ù…ØªØ§Ø­Ø© Ù„Ù„Ø¬Ù…ÙŠØ¹. ÙŠØ­ØµÙ„ Ø£Ø¹Ø¶Ø§Ø¡ Ø§Ù„Ø¨Ø§Ù‚Ø§Øª Ø§Ù„Ø´Ù‡Ø±ÙŠØ© ÙˆØ­Ø§Ù…Ù„Ùˆ Ø¨Ø·Ø§Ù‚Ø© Special ID Ø¹Ù„Ù‰ Ø£ÙˆÙ„ÙˆÙŠØ© Ø§Ù„Ø­Ø¬Ø² ÙˆØ¯Ø®ÙˆÙ„ Ù…Ø¬Ø§Ù†ÙŠ Ø£Ùˆ Ø®ØµÙˆÙ…Ø§Øª Ø­ØµØ±ÙŠØ©.',
+      'نعم، معظم ورش العمل والفعاليات متاحة للجميع. يحصل أعضاء الباقات الشهرية وحاملو بطاقة Special ID على أولوية الحجز ودخول مجاني أو خصومات حصرية.',
     answerEn:
       'Yes! Most workshops and sessions are open to everyone. Monthly subscribers and Special ID holders receive priority seating and exclusive discounts or free entry.',
   },
   {
     id: 'faq-2',
-    questionAr: 'ÙƒÙŠÙ ÙŠØ¹Ù…Ù„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø§Ù„Ø°ÙƒÙŠ Ø¹Ø¨Ø± Ø±Ù…Ø² QRØŸ',
+    questionAr: 'كيف يعمل الدخول الذكي عبر رمز QR؟',
     questionEn: 'How does Smart QR Entry work?',
     answerAr:
-      'Ø¨Ù…Ø¬Ø±Ø¯ ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø­Ø¬Ø² ØªØ­ØµÙ„ Ø¹Ù„Ù‰ Ø±Ù…Ø² QR ØµØ§Ù„Ø­ Ù„Ù„Ø¯Ø®ÙˆÙ„ Ù‚Ø¨Ù„ Ù…ÙˆØ¹Ø¯Ùƒ Ø¨Ù€ 15 Ø¯Ù‚ÙŠÙ‚Ø©. ÙŠØ¹Ø±Ø¶ Ø§Ù„Ø±Ù…Ø² Ù„Ù…ÙˆØ¸Ù Ø§Ù„Ø§Ø³ØªÙ‚Ø¨Ø§Ù„ Ù„Ù…Ø³Ø­Ù‡ ÙÙˆØ±Ø§Ù‹ Ø£Ùˆ Ø§Ø³ØªØ®Ø¯Ø§Ù… Ø±Ù‚Ù… Ø§Ù„Ø­Ø¬Ø² ÙƒØ¨Ø¯ÙŠÙ„ ÙŠØ¯ÙˆÙŠ.',
+      'بمجرد تأكيد الحجز تحصل على رمز QR صالح للدخول قبل موعدك بـ 15 دقيقة. يُعرض الرمز لموظف الاستقبال لمسحه فوراً أو استخدام رقم الحجز كبديل يدوي.',
     answerEn:
       'Once confirmed, your booking generates a time-bound Entry QR valid 15 minutes before your slot. Show it at reception for instant check-in, or use your booking reference.',
   },
   {
     id: 'faq-3',
-    questionAr: 'Ù‡Ù„ ÙŠÙ…ÙƒÙ†Ù†ÙŠ Ø§Ø³ØªØ®Ø¯Ø§Ù… Ø±ØµÙŠØ¯ Ø§Ù„Ø¨Ø§Ù‚Ø© Ø§Ù„Ø´Ù‡Ø±ÙŠØ© Ø¹Ù†Ø¯ Ø­Ø¬Ø² Ù…Ù‚Ø¹Ø¯ Ù…Ø´ØªØ±ÙƒØŸ',
+    questionAr: 'هل يمكنني استخدام رصيد الباقة الشهرية عند حجز مقعد مشترك؟',
     questionEn: 'Can I deduct hours from my monthly plan when booking?',
     answerAr:
-      'Ø¨Ø§Ù„ØªØ£ÙƒÙŠØ¯! Ø£Ø«Ù†Ø§Ø¡ Ø§Ù„Ø­Ø¬Ø² ÙØ¹Ù‘Ù„ Ø®ÙŠØ§Ø± "Ø§Ø³ØªØ®Ø¯Ù… Ø±ØµÙŠØ¯ Ø§Ø´ØªØ±Ø§ÙƒÙƒ Ø§Ù„Ø´Ù‡Ø±ÙŠ" Ù„ÙŠØªÙ… Ø®ØµÙ… Ø§Ù„Ø³Ø§Ø¹Ø§Øª Ù…Ø¨Ø§Ø´Ø±Ø© Ù…Ù† Ø±ØµÙŠØ¯Ùƒ Ø¨Ø¯ÙˆÙ† Ø£ÙŠ Ø±Ø³ÙˆÙ… Ø¥Ø¶Ø§ÙÙŠØ©.',
+      'بالتأكيد! أثناء الحجز فعّل خيار "استخدم رصيد اشتراكك الشهري" ليتم خصم الساعات مباشرة من رصيدك بدون أي رسوم إضافية.',
     answerEn:
       'Yes! Toggle "Use Subscription Hours" during checkout on Shared Seat bookings to deduct hours straight from your balance at zero extra cost.',
   },
   {
     id: 'faq-4',
-    questionAr: 'Ù‡Ù„ ÙŠÙ…ÙƒÙ†Ù†ÙŠ Ø¥Ù„ØºØ§Ø¡ Ø­Ø¬Ø² Ù…Ù‚Ø¹Ø¯ Ø£Ùˆ ÙØ¹Ø§Ù„ÙŠØ© Ù‚Ø¨Ù„ Ø§Ù„Ù…ÙˆØ¹Ø¯ØŸ',
+    questionAr: 'هل يمكنني إلغاء حجز مقعد أو فعالية قبل الموعد؟',
     questionEn: 'Can I cancel a booking or event registration?',
     answerAr:
-      'Ù†Ø¹Ù…ØŒ ÙŠÙ…ÙƒÙ†Ùƒ Ø§Ù„Ø¥Ù„ØºØ§Ø¡ Ø¨Ø³Ù‡ÙˆÙ„Ø© Ù…Ù† Ù„ÙˆØ­Ø© Ø§Ù„ØªØ­ÙƒÙ… Ù‚Ø¨Ù„ Ù…ÙˆØ¹Ø¯ Ø§Ù„Ø­Ø¬Ø² Ø£Ùˆ Ø§Ù„ÙØ¹Ø§Ù„ÙŠØ© Ù„Ø¥ØªØ§Ø­Ø© Ø§Ù„ÙØ±ØµØ© Ù„Ø¨Ø§Ù‚ÙŠ Ø£Ø¹Ø¶Ø§Ø¡ Ø§Ù„Ù…Ø¬ØªÙ…Ø¹.',
+      'نعم، يمكنك الإلغاء بسهولة من لوحة التحكم قبل موعد الحجز أو الفعالية لإتاحة الفرصة لباقي أعضاء المجتمع.',
     answerEn:
       'Yes, you can cancel directly from your Member Dashboard before the slot or event starts so other members can take the spot.',
   },
 ];
-

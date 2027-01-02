@@ -43,7 +43,7 @@ public class User {
     @Column(name = "university_or_job", length = 150)
     private String universityOrJob;
 
-    @Column(name = "profile_photo_url", length = 500)
+    @Column(name = "profile_photo_url", columnDefinition = "NVARCHAR(MAX)")
     private String profilePhotoUrl;
 
     @Column(name = "qr_code_token", nullable = false, unique = true, length = 255)
@@ -51,6 +51,18 @@ public class User {
 
     @Column(name = "is_public", nullable = false)
     private boolean isPublic = false;
+
+    @Column(name = "staff_permissions", length = 1000)
+    private String staffPermissions;
+
+    @Column(name = "bio", length = 500)
+    private String bio;
+
+    @Column(name = "hobbies", length = 1000)
+    private String hobbies;
+
+    @Column(name = "social_links", length = 1000)
+    private String socialLinks;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -159,5 +171,37 @@ public class User {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getStaffPermissions() {
+        return staffPermissions;
+    }
+
+    public void setStaffPermissions(String staffPermissions) {
+        this.staffPermissions = staffPermissions;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    public String getHobbies() {
+        return hobbies;
+    }
+
+    public void setHobbies(String hobbies) {
+        this.hobbies = hobbies;
+    }
+
+    public String getSocialLinks() {
+        return socialLinks;
+    }
+
+    public void setSocialLinks(String socialLinks) {
+        this.socialLinks = socialLinks;
     }
 }

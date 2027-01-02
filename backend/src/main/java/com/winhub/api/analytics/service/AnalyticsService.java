@@ -99,7 +99,6 @@ public class AnalyticsService {
                 : allSpaces.stream()
                         .filter(s -> spaceTypeFilter.equals(SpaceService.normalizeSpaceType(s.getSpaceType())))
                         .toList();
-
         List<InventoryItem> items = inventoryItemRepository.findAllByOrderByIdAsc();
         List<Event> events = eventRepository.findAllByOrderByEventDateAsc().stream()
                 .filter(e -> isWithinRange(e.getEventDate(), fromInstant, toInstantExclusive))

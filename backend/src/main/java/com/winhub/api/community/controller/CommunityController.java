@@ -1,25 +1,50 @@
 package com.winhub.api.community.controller;
 
 import com.winhub.api.community.dto.CommunityLinkResponse;
+import com.winhub.api.community.service.SiteSettingService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * FR-502: Provides authenticated members with the official WIN Hub WhatsApp Community invite URL.
+ * FR-502: Provides authenticated members with the official WIN Hub WhatsApp Community invite URL,
+ * and allows Admin / permitted Staff to update it dynamically.
  */
 @RestController
-@RequestMapping("/api/v1/community")
 public class CommunityController {
 
-    @Value("${app.community.whatsapp-url:}")
-    private String whatsappUrl;
+    private final SiteSettingService siteSettingService;
 
-    @GetMapping("/whatsapp")
+    @Value("${app.community.whatsapp-url:}")
+    private String defaultWhatsappUrl;
+
+    public CommunityController(SiteSettingService siteSettingService) {
+        this.siteSettingService = siteSettingService;
+    }
+
+    @GetMapping("/api/v1/community/whatsapp")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<CommunityLinkResponse> getWhatsappLink() {
-        boolean available = whatsappUrl != null && !whatsappUrl.isBlank();
-        return ResponseEntity.ok(new CommunityLinkResponse(available ? whatsappUrl.trim() : "", available));
+        String resolved = siteSettingService.getSetting(SiteSettingService.KEY_WHATSAPP_URL, defaultWhatsappUrl);
+        boolean available = resolved != null && !resolved.isBlank();
+        return ResponseEntity.ok(new CommunityLinkResponse(available ? resolved.trim() : "", available));
+    }
+
+    @PutMapping("/api/v1/admin/community/whatsapp")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'landing')")
+    public ResponseEntity<CommunityLinkResponse> updateWhatsappLink(@Valid @RequestBody WhatsappUpdateRequest request) {
+        String url = request.url() != null ? request.url().trim() : "";
+        siteSettingService.saveSetting(SiteSettingService.KEY_WHATSAPP_URL, url);
+        boolean available = !url.isBlank();
+        return ResponseEntity.ok(new CommunityLinkResponse(url, available));
+    }
+
+    public record WhatsappUpdateRequest(@Size(max = 500) String url) {
     }
 }
