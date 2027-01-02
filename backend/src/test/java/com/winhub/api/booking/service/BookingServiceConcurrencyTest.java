@@ -74,6 +74,9 @@ class BookingServiceConcurrencyTest {
         when(spaceRepository.findByIdForUpdate(1)).thenReturn(Optional.of(space));
         when(bookingRepository.countActiveOverlappingForSpace(eq(1), any(Instant.class), any(Instant.class)))
                 .thenReturn(1L);
+        when(subscriptionRepository.findFirstByUserIdAndStatusIgnoreCaseOrderByEndDateDesc(1, "active"))
+                .thenReturn(Optional.empty());
+        when(qrTokenService.generatePendingPlaceholder()).thenReturn("PENDING-test-uuid");
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
             Booking b = inv.getArgument(0);
             b.setId(100);

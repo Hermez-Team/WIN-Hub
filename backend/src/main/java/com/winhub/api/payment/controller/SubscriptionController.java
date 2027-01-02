@@ -1,6 +1,7 @@
 package com.winhub.api.payment.controller;
 
 import com.winhub.api.payment.dto.SubscriptionPlanResponse;
+import com.winhub.api.payment.dto.SubscriptionPlanUpdateRequest;
 import com.winhub.api.payment.service.SubscriptionService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -44,7 +45,7 @@ public class SubscriptionController {
                 subscriptionService.createPlan(request.planName(), request.monthlyPrice(), request.includedSeatHours()));
     }
 
-    @PatchMapping("/plans/{planId}")
+    @PatchMapping("/plans/{planId:\\d+}")
     @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'subscriptions')")
     public ResponseEntity<SubscriptionPlanResponse> updatePlan(
             @PathVariable Integer planId,
@@ -53,7 +54,15 @@ public class SubscriptionController {
                 subscriptionService.updatePlan(planId, request.planName(), request.monthlyPrice(), request.includedSeatHours()));
     }
 
-    @DeleteMapping("/plans/{planId}")
+    @PatchMapping("/plans/{tier:[A-Za-z]+}")
+    @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'subscriptions')")
+    public ResponseEntity<SubscriptionPlanResponse> updatePlanByTier(
+            @PathVariable String tier,
+            @Valid @RequestBody SubscriptionPlanUpdateRequest request) {
+        return ResponseEntity.ok(subscriptionService.updatePlan(tier, request));
+    }
+
+    @DeleteMapping("/plans/{planId:\\d+}")
     @PreAuthorize("hasRole('ADMIN') or @permissionService.hasSection(authentication, 'subscriptions')")
     public ResponseEntity<Void> deletePlan(@PathVariable Integer planId) {
         subscriptionService.deletePlan(planId);
