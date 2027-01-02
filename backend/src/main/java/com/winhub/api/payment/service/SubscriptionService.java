@@ -4,8 +4,10 @@ import com.winhub.api.auth.dto.UserProfileDto;
 import com.winhub.api.auth.entity.User;
 import com.winhub.api.auth.repository.UserRepository;
 import com.winhub.api.auth.service.AuthService;
+import com.winhub.api.exception.BadRequestException;
 import com.winhub.api.exception.ResourceNotFoundException;
 import com.winhub.api.payment.dto.SubscriptionPlanResponse;
+import com.winhub.api.payment.dto.SubscriptionPlanUpdateRequest;
 import com.winhub.api.payment.entity.Payment;
 import com.winhub.api.payment.entity.Subscription;
 import com.winhub.api.payment.entity.SubscriptionPlan;
@@ -55,6 +57,27 @@ public class SubscriptionService {
         return planRepository.findAllByOrderByMonthlyPriceAsc().stream()
                 .map(this::toPlanResponse)
                 .toList();
+    }
+
+    @Transactional
+    public SubscriptionPlanResponse updatePlan(String tierRaw, SubscriptionPlanUpdateRequest request) {
+        if (tierRaw == null || tierRaw.isBlank() || request == null
+                || (request.getMonthlyPrice() == null && request.getIncludedSeatHours() == null)) {
+            throw new BadRequestException("common.bad_request");
+        }
+        String tier = tierRaw.trim().toUpperCase(Locale.ROOT);
+        SubscriptionPlan plan = planRepository.findByPlanNameIgnoreCase(tier)
+                .orElseThrow(() -> new ResourceNotFoundException("subscription.not_found"));
+
+        if (request.getMonthlyPrice() != null) {
+            plan.setMonthlyPrice(request.getMonthlyPrice());
+        }
+        if (request.getIncludedSeatHours() != null) {
+            plan.setIncludedSeatHours(request.getIncludedSeatHours());
+        }
+
+        SubscriptionPlan saved = planRepository.save(plan);
+        return toPlanResponse(saved);
     }
 
     @Transactional

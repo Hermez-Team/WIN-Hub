@@ -76,7 +76,7 @@ class BookingServiceConcurrencyTest {
                 .thenReturn(1L);
         when(subscriptionRepository.findFirstByUserIdAndStatusIgnoreCaseOrderByEndDateDesc(1, "active"))
                 .thenReturn(Optional.empty());
-        when(qrTokenService.generateEntryToken(eq(1), eq(1), any(Instant.class))).thenReturn("WINQR.1.1.999.abc.sig");
+        when(qrTokenService.generatePendingPlaceholder()).thenReturn("PENDING-test-uuid");
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
             Booking b = inv.getArgument(0);
             b.setId(100);
