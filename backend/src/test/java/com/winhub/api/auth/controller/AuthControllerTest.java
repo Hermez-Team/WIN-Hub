@@ -82,7 +82,7 @@ class AuthControllerTest {
                   "email": "kero@example.com",
                   "phone": "01001234567",
                   "affiliation": "Sadat City University",
-                  "password": "StrongPass123"
+                  "password": "StrongPass123!"
                 }
                 """;
 
@@ -105,7 +105,7 @@ class AuthControllerTest {
                   "fullName": "Kerollos Samer",
                   "email": "kero@example.com",
                   "phone": "01001234567",
-                  "password": "StrongPass123",
+                  "password": "StrongPass123!",
                   "pdplConsent": false
                 }
                 """;
@@ -113,6 +113,36 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void registerRejectsPasswordWithoutSymbolOrNumberWith400() throws Exception {
+        String missingSymbol = """
+                {
+                  "fullName": "Kerollos Samer",
+                  "email": "kero@example.com",
+                  "phone": "01001234567",
+                  "password": "StrongPass123"
+                }
+                """;
+        String missingNumber = """
+                {
+                  "fullName": "Kerollos Samer",
+                  "email": "kero@example.com",
+                  "phone": "01001234567",
+                  "password": "StrongPass!!!"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(missingSymbol))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(missingNumber))
                 .andExpect(status().isBadRequest());
     }
 
