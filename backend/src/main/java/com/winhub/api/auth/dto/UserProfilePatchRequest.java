@@ -44,10 +44,11 @@ public class UserProfilePatchRequest {
 
     private Boolean isPublic;
 
-    @Size(max = 100)
+    @Size(max = 128)
     private String currentPassword;
 
-    @Size(min = 6, max = 100)
+    @Size(min = 8, max = 128, message = "{validation.password.weak}")
+    @Pattern(regexp = "^(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{8,128}$", message = "{validation.password.weak}")
     private String newPassword;
 
     @Size(max = 20)
