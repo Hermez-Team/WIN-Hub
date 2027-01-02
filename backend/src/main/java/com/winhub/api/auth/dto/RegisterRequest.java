@@ -24,6 +24,7 @@ public class RegisterRequest {
 
     @NotBlank(message = "{validation.required}")
     @Size(min = 8, max = 128, message = "{validation.password.weak}")
+    @Pattern(regexp = "^(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{8,128}$", message = "{validation.password.weak}")
     private String password;
 
     @Size(max = 150)
